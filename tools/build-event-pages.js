@@ -19,7 +19,7 @@ for (const e of M.EVENTS.filter((x) => x.slug)) {
   html = html.replace(/\b(src|href)="(?!https?:|#|mailto:|data:|\.\.\/)([^"]+)"/g, '$1="../$2"');
   // logo and main-page section links go back to the home page
   html = html.replace('<a class="mark" href="#top"', '<a class="mark" href="../"');
-  for (const id of ["events", "workshops", "parties"]) html = html.replace(`href="#${id}"`, `href="../#${id}"`);
+  for (const id of ["events", "highlights", "workshops", "parties"]) html = html.replace(`href="#${id}"`, `href="../#${id}"`);
   html = html.replace('data-root="" data-event=""', `data-root="../" data-event="${e.id}"`);
 
   const img = site + (e.poster || e.flyer || "assets/og-image.jpg");

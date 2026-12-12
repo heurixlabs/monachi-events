@@ -11,7 +11,8 @@ window.MONACHI = {
   EMAIL: "monachi.bookings@gmail.com",
   UPI_ID: "monikagupta17681@okaxis", // used in WhatsApp + UPI mode
   UPI_NAME: "Monika Gupta",
-  INSTAGRAM: "monachi.crafts",
+  INSTAGRAM: "monachi.curates",
+  FACEBOOK: "https://www.facebook.com/profile.php?id=61597661781451",
 
   // Live website address (used for share links and calendar invites).
   SITE_URL: "https://heurixlabs.github.io/monachi-events/",
@@ -38,13 +39,104 @@ window.MONACHI = {
       flyer: "assets/flyers/christmas.jpg"
     },
     {
-      id: "newyear-2026", slug: "new-year", code: "NY", status: "soon", theme: "newyear",
-      title: "New Year Bash", kicker: "Kids & family",
-      lede: "Party hats, countdown crafts, music and games to welcome 2027.",
-      when: "Late December 2026 · date coming soon",
-      flyer: "assets/flyers/newyear.jpg"
+      id: "nye-2027", slug: "new-year", code: "NY", status: "open", theme: "newyear",
+      title: "The Golden Midnight Gala 2027", kicker: "New Year's Eve · family party",
+      lede: "You're warmly invited to end 2026 with us and welcome 2027 together: a festive feast, a non-stop DJ, Tambola with cash prizes, surprise games, and fireworks right after the midnight countdown.",
+      date: "Thursday, 31 December 2026", short: "Thu 31 Dec 2026", time: "9:00 PM – 12:00 AM",
+      start: "2026-12-31T21:00:00+05:30", end: "2027-01-01T00:00:00+05:30",
+      venue: "Aura Sky Lounge, Ranipur More (Opp. Prem Nagar Ashram)", city: "Haridwar", passVenue: "Aura Sky Lounge, Haridwar",
+      mapUrl: "https://www.google.com/maps/search/?api=1&query=Aura+Sky+Lounge+Haridwar",
+      poster: "assets/flyers/nye-gala.jpg", teaser: "assets/video/nye-gala-teaser.mp4", teaserPoster: "assets/video/nye-gala-teaser.jpg", menuImage: "assets/flyers/nye-gala-menu.jpg",
+      dress: "Shimmer Gold & Black",
+      // Immersive event page (gala.js). No prices on the page itself: prices show only in the booking form and the Offers panel.
+      layout: "gala",
+      galaHero: "assets/gala/hero.jpg", galaFinale: "assets/gala/fireworks.jpg",
+      tagline: "A night to remember.",
+      scenes: [
+        { id: "fireworks", word: "Sparkle.", line: "The sky turns gold at twelve", img: "assets/gala/fireworks.jpg", tag: "12:00 AM · Grand finale", title: "Midnight fireworks", text: "Count down the final seconds of 2026 together, and the moment the clock strikes twelve, fireworks light up the sky to welcome 2027." },
+        { id: "feast", word: "Savour.", line: "An unlimited Gala feast", img: "assets/gala/feast.jpg", tag: "All evening", title: "The Gala feast", text: "A signature mocktail when you arrive, then an unlimited feast all evening: hot soup, starters, a full main course and fresh breads.", menu: true },
+        { id: "dj", word: "Dance.", line: "Till the clock strikes twelve", img: "assets/gala/dance.jpg", tag: "Live DJ · All night", title: "Non-stop DJ & dance music", text: "Our DJ keeps the floor alive from the first song to the final countdown: non-stop dance music for every age, and a warm bonfire to gather round between songs." },
+        { id: "tambola", word: "Play.", line: "Tambola, cash prizes & surprise games", img: "assets/gala/play-tambola.jpg", tag: "Tambola · Surprise games", title: "Tambola & games", text: "Dab your numbers, call your wins and play for real cash prizes, then join our surprise games, where every round has a winner.", more: ["Main Tambola: a cash prize of up to ₹500 for the final Full House. If two or more guests complete the final Full House together, the prize is shared equally between them.", "Tambola tickets are included in the pass for every guest aged 10 and above, so there is nothing extra to pay.", "Children under 10 are welcome to play too: a ticket is ₹100, paid in cash when tickets are sold at the event.", "All other games are free, with assured prizes for adults, teens and kids. We will reveal the surprise games on the night."] },
+        { id: "kids", word: "Create.", line: "Little hands, big ideas", img: "assets/gala/kids.jpg", tag: "For the little ones", title: "Kids' creative corner", text: "Ludo, ball games and a hands-on creative corner, with parents close by all evening." },
+        { id: "wish", word: "Wish.", line: "Write your 2027", img: "assets/gala/wish.jpg", tag: "Manifestation corner", title: "Wish for 2027", text: "Pick a luck card, drop your wish in the 2027 wish jar and join the affirmation ritual for the year ahead." },
+        { id: "photo", img: "assets/gala/carpet.jpg", word: "Smile.", line: "Selfies & family portraits", tag: "Selfie & photo corner", title: "Selfie & family photo corner", text: "A glittering photo corner made for selfies and family portraits. Capture your happiest moments of the night and take the first memories of 2027 home with you." }
+      ],
+      flow: [
+        ["9:00 PM", "Doors open", "A welcome mocktail as you arrive"],
+        ["Then", "Feast & DJ", "The feast opens, the non-stop DJ starts, the bonfire is lit"],
+        ["All evening", "Tambola & games", "Tambola for cash prizes, free games with assured prizes and the kids' corner"],
+        ["Before midnight", "Wishes & photos", "The manifestation ritual and family photos"],
+        ["12:00 AM", "Countdown & fireworks", "Fireworks light up the sky right after the countdown"]
+      ],
+      // Regular prices (pricing sheet "NYE pricing .pdf", 12 Dec 2026). Change them here AND in apps-script/Code.gs together.
+      // slots: who each pass admits (a = adult 18+, t = teen 10–17, c = child 5–9). family: counts towards the group offer.
+      // separate: what the same people cost on single passes (shown as the package saving).
+      passes: [
+        { id: "famkids", label: "Family of 4 – Kids", admits: "2 adults + 2 children (5–9)", price: 3300, separate: 3800, slots: "aacc", family: true },
+        { id: "fammixed", label: "Family of 4 – Mixed", admits: "2 adults + 1 child (5–9) + 1 teen (10–17)", price: 3500, separate: 4200, slots: "aact", family: true },
+        { id: "famteens", label: "Family of 4 – Teens", admits: "2 adults + 2 teens (10–17)", price: 3900, separate: 4600, slots: "aatt", family: true },
+        { id: "couple", label: "Couple package", admits: "2 adults (18+)", price: 2200, separate: 2400, slots: "aa" },
+        { id: "adult", label: "Adult pass", admits: "1 guest aged 18+", price: 1200, slots: "a" },
+        { id: "teen", label: "Teen pass", admits: "1 guest aged 10–17", price: 1100, slots: "t" },
+        { id: "child", label: "Child pass", admits: "1 child aged 5–9", price: 700, slots: "c" }
+      ],
+      offers: [
+        { until: "2026-12-25T23:59:59+05:30", pct: 20, label: "Early bird 20% off", note: "until 25 Dec" }
+      ],
+      group: { family: 4, pct: 8 },    // 4+ family packages in one booking: extra 8% off the whole order (on top of Early Bird)
+      closes: "2026-12-31T10:00:00+05:30", // bookings close 31 Dec, 10:00 AM
+      included: [
+        "Welcome mocktail on arrival", "Unlimited feast all evening", "Non-stop DJ, dance floor & bonfire", "Tambola with cash prizes (ticket included for ages 10+)",
+        "Free games with assured prizes for adults, teens and kids", "Manifestation corner: luck cards, 2027 wish jar & affirmation ritual",
+        "Kids' games (ludo, ball games) & a hands-on creative corner", "Selfie & family photo corner", "Fireworks right after the midnight countdown"
+      ],
+      menu: [
+        ["Welcome drink", "Signature Mocktail"], ["Soup", "Hot Soup"], ["Starters", "Noodles · French Fries · Manchurian"],
+        ["Main course", "Dal Makhani · Paneer Sabzi · Mix Veg · Rice"], ["Breads", "Garlic Naan · Tandoori Roti"]
+      ],
+      goodToKnow: [
+        "Kids under 5 come free. Add them to your booking so we can plan seats and food.",
+        "Parents stay with their children throughout the evening.",
+        "Carry Aadhaar or any valid Government of India ID: for the lead guest, and for every child to confirm their age.",
+        "Booking 4 or more family packages? You get an extra 8% off the whole order.",
+        "Have a referral or partner code? It takes an extra 5% off, on top of the Early Bird price. If your booking qualifies for the group offer, the 8% applies instead.",
+        "Bookings close on 31 December 2026 at 10:00 AM."
+      ],
+      // Shown in the booking form (guest must tick to agree) and on terms.html. Counter charges are fixed and paid at the venue.
+      entryRules: [
+        "The lead guest named on the booking must be 18 or older and show their Aadhaar card at the entry.",
+        "Every guest's full name and age must be filled in the booking form.",
+        "For children, a parent or guardian must show the child's Aadhaar card or any valid Government of India ID at the entry to confirm the age.",
+        "If a guest's age doesn't match the pass booked, the regular price of the correct pass is paid at the counter: ₹700 for a child aged 5–9, ₹1,100 for a teen aged 10–17, and ₹1,200 for a guest aged 18 or above, who is counted as an adult.",
+        "Tambola tickets are included for guests aged 10 and above. Children under 10 who want to play pay ₹100 per ticket, in cash, when tickets are sold at the event.",
+        "All other games are free, with assured prizes for adults, teens and kids."
+      ]
     }
   ],
+
+  // Highlights section: a looping film of past events plus two scrolling photo ribbons.
+  // Public photos show crafts, hands and games, not children's faces.
+  HIGHLIGHTS: {
+    video: "assets/video/monachi-highlights.mp4", poster: "assets/video/monachi-highlights.jpg",
+    photos: [
+      { src: "assets/highlights/flower-lavender.jpg", event: "Flower workshop" },
+      { src: "assets/highlights/halloween-spider-web.jpg", event: "Halloween party" },
+      { src: "assets/highlights/cookies-choc.jpg", event: "Kids baker class" },
+      { src: "assets/highlights/tiedye-sunburst.jpg", event: "Tie & dye" },
+      { src: "assets/highlights/flower-blue.jpg", event: "Flower workshop" },
+      { src: "assets/highlights/halloween-trick-or-treat.jpg", event: "Halloween party" },
+      { src: "assets/highlights/clay-heroes.jpg", event: "Clay workshop" },
+      { src: "assets/highlights/cookies-dough.jpg", event: "Kids baker class" },
+      { src: "assets/highlights/halloween-monster.jpg", event: "Halloween party" },
+      { src: "assets/highlights/flower-white.jpg", event: "Flower workshop" },
+      { src: "assets/highlights/tiedye-bundles.jpg", event: "Tie & dye" },
+      { src: "assets/highlights/flower-purple.jpg", event: "Flower workshop" },
+      { src: "assets/highlights/halloween-snacks.jpg", event: "Halloween party" },
+      { src: "assets/highlights/clay-spiderman.jpg", event: "Clay workshop" },
+      { src: "assets/highlights/tiedye-mandala.jpg", event: "Tie & dye" },
+      { src: "assets/highlights/cookies-baked.jpg", event: "Kids baker class" }
+    ]
+  },
 
   // Previous workshops shown in the gallery. Add photos to assets/workshops/ and list them here.
   PAST: [

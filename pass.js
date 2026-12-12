@@ -46,17 +46,17 @@ function drawPass(canvas, p) {
   ctx.beginPath(); ctx.moveTo(cx + 44, perf); ctx.lineTo(cx + cw - 44, perf); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
 
   const L = cx + 56, R = cx + cw - 56;
-  ctx.fillStyle = t.soft; ctx.font = `600 20px ${FP}`; spaced(ctx, "ADMIT ONE CHILD", L, cy + 66, 4);
+  ctx.fillStyle = t.soft; ctx.font = `600 20px ${FP}`; spaced(ctx, p.admits ? ("ADMITS " + p.admits).toUpperCase() : "ADMIT ONE CHILD", L, cy + 66, p.admits ? 2 : 4);
   if (p.paid) {
     ctx.save(); ctx.translate(R - 84, cy + 64); ctx.rotate(-0.08);
     ctx.strokeStyle = "#157F5B"; ctx.lineWidth = 4; rr(ctx, -84, -34, 168, 58, 12); ctx.stroke();
     ctx.fillStyle = "#157F5B"; ctx.font = `700 30px ${FB}`; ctx.textAlign = "center"; ctx.fillText("✓ PAID", 0, 6); ctx.restore();
   }
   ctx.fillStyle = t.ink; fitFont(ctx, p.child, cw - 112, 104, 700, FB); ctx.textAlign = "left"; ctx.fillText(p.child, L, cy + 186);
-  ctx.fillStyle = t.soft; ctx.font = `500 32px ${FP}`; ctx.fillText(p.age ? `Age ${p.age}` : "", L, cy + 238);
+  ctx.fillStyle = t.soft; ctx.font = `500 32px ${FP}`; ctx.fillText(p.of || (p.age ? `Age ${p.age}` : ""), L, cy + 238);
   ctx.strokeStyle = t.soft; ctx.globalAlpha = .3; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L, cy + 278); ctx.lineTo(R, cy + 278); ctx.stroke(); ctx.globalAlpha = 1;
 
-  const col2 = L + 440, rows = [[["PARENT", p.parent], ["DATE", p.event.short || p.event.date]], [["TIME", p.event.time], ["VENUE", p.event.venue]]];
+  const col2 = L + 440, rows = [[["PARENT", p.parent], ["DATE", p.event.short || p.event.date]], [["TIME", p.event.time], ["VENUE", p.event.passVenue || p.event.venue]]];
   rows.forEach((row, ri) => row.forEach(([lab, val], ci) => {
     const x = ci ? col2 : L, y = cy + 332 + ri * 108;
     ctx.fillStyle = t.soft; ctx.font = `600 18px ${FP}`; spaced(ctx, lab, x, y, 3);

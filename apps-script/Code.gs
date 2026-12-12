@@ -20,11 +20,37 @@ const EVENTS = {
     code: "HW", title: "Halloween Party", fee: 250, open: false, // event over (31 Oct 2026)
     date: "Saturday, 31 October 2026", short: "Sat 31 Oct 2026", time: "5:00 – 7:00 PM",
     venue: "Sunbeam Pre School premises", minAge: 4, maxAge: 14
+  },
+  "nye-2027": {
+    code: "NY", title: "The Golden Midnight Gala 2027", open: true,
+    date: "Thursday, 31 December 2026", short: "Thu 31 Dec 2026", time: "9:00 PM – 12:00 AM",
+    venue: "Aura Sky Lounge, Ranipur More (Opp. Prem Nagar Ashram), Haridwar",
+    closes: "2026-12-31T10:00:00+05:30", // bookings close 31 Dec, 10:00 AM
+    // Regular prices from the pricing sheet (12 Dec 2026). Keep in step with config.js. family: counts towards the group offer.
+    passes: {
+      famkids:  { label: "Family of 4 - Kids", admits: "2 adults + 2 children (5-9)", price: 3300, family: true },
+      fammixed: { label: "Family of 4 - Mixed", admits: "2 adults + 1 child (5-9) + 1 teen (10-17)", price: 3500, family: true },
+      famteens: { label: "Family of 4 - Teens", admits: "2 adults + 2 teens (10-17)", price: 3900, family: true },
+      couple:   { label: "Couple package", admits: "2 adults (18+)", price: 2200 },
+      adult:    { label: "Adult pass", admits: "1 guest (18+)", price: 1200 },
+      teen:     { label: "Teen pass", admits: "1 guest (10-17)", price: 1100 },
+      child:    { label: "Child pass", admits: "1 child (5-9)", price: 700 }
+    },
+    // Offer price = actual price minus pct, until the date. After the last date: actual price.
+    offers: [{ until: "2026-12-25T23:59:59+05:30", pct: 20 }],
+    group: { family: 4, pct: 8 }, // 4+ family packages: 8% off the whole order (stacks on the Early Bird price)
+    // Coupons stay here only, never on the website. 5% extra, on top of the Early Bird price. One coupon per booking.
+    // Never with the group offer: if a booking has 4+ family packages, the 8% group offer applies instead.
+    coupons: {
+      GALA5REF: { pct: 5, until: "2026-12-31T10:00:00+05:30" } // referral code: guests referred by partners and families
+      // Partner thank-you codes: one booking each. Add one line per partner, e.g.
+      // "PARTNER5-NAME": { pct: 5, limit: 1, until: "2026-12-31T10:00:00+05:30" },
+    }
   }
 };
 
 const SHEETS = {
-  Bookings: ["Booking code", "Created", "Event", "Parent name", "WhatsApp", "Email", "Children", "No. of children", "Amount (₹)", "Status", "Razorpay order", "Razorpay payment", "Paid at", "Pass emailed", "Notes", "Event id", "Children JSON"],
+  Bookings: ["Booking code", "Created", "Event", "Parent name", "WhatsApp", "Email", "Children", "No. of children", "Amount (₹)", "Status", "Razorpay order", "Razorpay payment", "Paid at", "Pass emailed", "Notes", "Event id", "Children JSON", "Coupon", "Under 5 (free)", "Guest list"],
   Enquiries: ["Created", "Type", "Name", "WhatsApp", "Email", "Preferred date", "Guests", "Age group", "Notes"],
   Notify: ["Created", "Event", "Name", "WhatsApp", "Email", "Event id"]
 };
@@ -40,6 +66,7 @@ function doPost(e) {
     if (body.event && body.payload) return json(handleWebhook(body));
     switch (body.action) {
       case "createOrder": return json(createOrder(body));
+      case "coupon": return json(checkCoupon(body));
       case "verify": return json(verifyPayment(body));
       case "lookup": return json(lookup(body));
       case "notify": return json(saveNotify(body));
@@ -55,11 +82,12 @@ function doPost(e) {
 /* ---------- Booking + payment ---------- */
 function createOrder(b) {
   const ev = EVENTS[b.eventId];
-  if (!ev || !ev.open) throw new Error("This event isn't taking bookings right now.");
+  if (!ev || !ev.open || (ev.closes && Date.now() > Date.parse(ev.closes))) throw new Error("This event isn't taking bookings right now.");
   const parent = clean(b.parent, 80), phone = cleanPhone(b.phone), email = clean(b.email, 120).toLowerCase();
-  if (parent.length < 2) throw new Error("Please enter the parent's name.");
+  if (parent.length < 2) throw new Error("Please enter your name.");
   if (!/^[6-9]\d{9}$/.test(phone)) throw new Error("Please enter a 10-digit Indian mobile number.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error("Please enter a valid email.");
+  if (ev.passes) return createPassOrder(b, ev, parent, phone, email);
   const kids = (Array.isArray(b.kids) ? b.kids : []).slice(0, MAX_KIDS).map((k) => ({ name: clean(k.name, 60), age: parseInt(k.age, 10) }))
     .filter((k) => k.name && k.age >= ev.minAge && k.age <= ev.maxAge);
   if (!kids.length) throw new Error(`Add at least one child aged ${ev.minAge}–${ev.maxAge}.`);
@@ -72,6 +100,60 @@ function createOrder(b) {
     kids.map((k) => `${k.name} (${k.age})`).join(", "), kids.length, amount, "Payment pending", order.id, "", "", "", safe(clean(b.notes, 300)), b.eventId, JSON.stringify(kids)]);
 
   return { ok: true, code, orderId: order.id, amount: amount * 100 };
+}
+
+/* ---------- Pass events (e.g. the New Year Gala): pass types, date offers, group offer, coupons ---------- */
+function offerPct(ev) { const o = (ev.offers || []).find((x) => Date.now() <= Date.parse(x.until)); return o ? o.pct : 0; }
+function couponFor(ev, code) {
+  code = String(code || "").toUpperCase().trim(); if (!code) return null;
+  const c = ev.coupons && ev.coupons[code];
+  if (!c) throw new Error("That coupon code isn't valid.");
+  if (c.until && Date.now() > Date.parse(c.until)) throw new Error("That coupon has expired.");
+  if (c.noOffer && offerPct(ev)) throw new Error("That coupon can't be used while an offer is running.");
+  if (c.limit && couponUses(code) >= c.limit) throw new Error("That coupon has been fully used.");
+  return { code, pct: c.pct };
+}
+function couponUses(code) {
+  const sh = sheet("Bookings"), n = sh.getLastRow(); if (n < 2) return 0;
+  const v = sh.getRange(2, 1, n - 1, SHEETS.Bookings.length).getValues();
+  return v.filter((r) => String(r[COL["Coupon"] - 1]) === code && r[COL["Status"] - 1] === "Paid").length;
+}
+function checkCoupon(b) {
+  const ev = EVENTS[b.eventId];
+  if (!ev || !ev.passes) throw new Error("Coupons aren't available for this event.");
+  const c = couponFor(ev, b.code);
+  if (!c) throw new Error("Enter a coupon code.");
+  return { ok: true, code: c.code, pct: c.pct };
+}
+function quotePasses(ev, passes, couponCode) {
+  const pct = offerPct(ev), items = []; let sub = 0, count = 0, family = 0;
+  Object.keys(ev.passes).forEach((id) => {
+    const n = Math.max(0, Math.min(20, parseInt((passes || {})[id], 10) || 0)); if (!n) return;
+    const p = ev.passes[id], unit = Math.round(p.price * (100 - pct) / 100);
+    for (let i = 0; i < n; i++) items.push({ name: p.label, admits: p.admits, type: id });
+    sub += unit * n; count += n; if (p.family) family += n;
+  });
+  if (!count) throw new Error("Choose at least one pass.");
+  const groupOn = Boolean(ev.group && family >= ev.group.family);
+  const coupon = groupOn ? null : couponFor(ev, couponCode);
+  const disc = groupOn ? Math.round(sub * ev.group.pct / 100) : coupon ? Math.round(sub * coupon.pct / 100) : 0;
+  return { items, amount: sub - disc, coupon: coupon ? coupon.code : (groupOn ? "GROUP" : "") };
+}
+function createPassOrder(b, ev, parent, phone, email) {
+  const q = quotePasses(ev, b.passes, b.coupon), under5 = Math.max(0, Math.min(10, parseInt(b.under5, 10) || 0));
+  const counts = {}; q.items.forEach((it) => (counts[it.name] = (counts[it.name] || 0) + 1));
+  const text = Object.keys(counts).map((k) => `${counts[k]} × ${k}`).join(", ") + (under5 ? `; under 5 (free): ${under5}` : "");
+  // Lead guest (18+, shows Aadhaar at entry) and every guest's full name and age
+  const leadAge = parseInt(b.leadAge, 10);
+  if (!(leadAge >= 18 && leadAge <= 99)) throw new Error("The lead guest must be 18 or older.");
+  const guests = (Array.isArray(b.guests) ? b.guests : []).slice(0, 60).map((g) => ({ name: clean(g.name, 60), age: parseInt(g.age, 10), pass: clean(g.pass, 40) }))
+    .filter((g) => g.name && g.age >= 0 && g.age <= 99);
+  const guestText = [`Lead: ${clean(parent, 60)} (${leadAge})`].concat(guests.map((g) => `${g.name} (${g.age}${g.pass ? ", " + g.pass : ""})`)).join("; ");
+  const code = newCode(ev.code);
+  const order = razorpay("post", "/v1/orders", { amount: q.amount * 100, currency: "INR", receipt: code, notes: { booking: code, event: ev.title } });
+  sheet("Bookings").appendRow([code, new Date(), ev.title, safe(parent), "'" + phone, safe(email), text, q.items.length, q.amount, "Payment pending", order.id, "", "", "",
+    safe(clean(b.notes, 300)), b.eventId, JSON.stringify(q.items), q.coupon, under5, safe(guestText)]);
+  return { ok: true, code, orderId: order.id, amount: q.amount * 100 };
 }
 
 function verifyPayment(b) {
@@ -115,7 +197,7 @@ function finalize(row, paymentId) {
     SpreadsheetApp.flush();
     const paid = readRow(row);
     try { emailParent(paid); sh.getRange(row, COL["Pass emailed"]).setValue("Yes"); } catch (err) { console.error("Parent email failed", err); sh.getRange(row, COL["Pass emailed"]).setValue("Failed: " + err.message); }
-    alertOwner(`New booking PAID ✅\n${paid.code} · ${paid.event}\n${paid.parent} · +91 ${paid.phone}\n${paid.email}\nChildren: ${paid.kidsText}\nAmount: ₹${paid.amount}\n\n` +
+    alertOwner(`New booking PAID ✅\n${paid.code} · ${paid.event}\n${paid.parent} · +91 ${paid.phone}\n${paid.email}\n${paid.guestList ? "Passes" : "Children"}: ${paid.kidsText}\n${paid.guestList ? "Guests: " + paid.guestList + "\n" : ""}Amount: ₹${paid.amount}\n\n` +
       `Send the parent a WhatsApp confirmation (one tap, then press send):\n${parentWhatsAppLink(paid)}`,
       `New booking paid: ${paid.code} · ${paid.parent} · ₹${paid.amount}`);
   } finally { lock.releaseLock(); }
@@ -151,17 +233,17 @@ function emailParent(rec) {
   const ev = EVENTS[rec.eventId] || {};
   const pages = rec.kids.map((k, i) => passHtml(rec, ev, k, i)).join('<div style="page-break-after:always"></div>');
   const pdf = Utilities.newBlob(`<html><body style="margin:0">${pages}</body></html>`, "text/html", "pass.html").getAs("application/pdf").setName(`MONACHI-${rec.code}-Party-Pass.pdf`);
-  const names = rec.kids.map((k) => k.name).join(", ");
+  const names = rec.kids.map((k) => k.name).join(", "), isPass = rec.kids.some((k) => k.admits);
   const html = `<div style="font-family:Arial,sans-serif;color:#1D2240;max-width:560px">
-    <h2 style="margin:0 0 8px">You're booked for the ${esc(rec.event)}! 🎉</h2>
-    <p>Hi ${esc(rec.parent)}, thank you for booking with MONACHI. Your Party Pass for <b>${esc(names)}</b> is attached as a PDF. Please show it at the entry (on your phone is fine).</p>
+    <h2 style="margin:0 0 8px">You're booked for ${esc(rec.event)}! 🎉</h2>
+    <p>Hi ${esc(rec.parent)}, thank you for booking with MONACHI. ${isPass ? `Your entry passes (<b>${esc(rec.kidsText)}</b>) are attached as a PDF.` : `Your Party Pass for <b>${esc(names)}</b> is attached as a PDF.`} Please show it at the entry (on your phone is fine).</p>
     <table style="border-collapse:collapse;font-size:14px">
       <tr><td style="padding:4px 12px 4px 0;color:#66657A">Booking</td><td><b>${rec.code}</b></td></tr>
       <tr><td style="padding:4px 12px 4px 0;color:#66657A">Date</td><td>${esc(ev.date || "")}, ${esc(ev.time || "")}</td></tr>
       <tr><td style="padding:4px 12px 4px 0;color:#66657A">Venue</td><td>${esc(ev.venue || "")}</td></tr>
       <tr><td style="padding:4px 12px 4px 0;color:#66657A">Paid</td><td>₹${rec.amount}</td></tr>
     </table>
-    <p>Questions? WhatsApp us on +91 72170 54807, email monachi.bookings@gmail.com · Instagram @monachi.crafts</p>
+    <p>Questions? WhatsApp us on +91 72170 54807, email monachi.bookings@gmail.com · Instagram @monachi.curates</p>
     <p style="color:#B8924A">Team MONACHI · Crafting Celebrations</p></div>`;
   MailApp.sendEmail({ to: rec.email, subject: `Your MONACHI Party Pass · ${rec.event} · ${rec.code}`, htmlBody: html, attachments: [pdf], name: "MONACHI Events", replyTo: prop("OWNER_EMAIL") || "monachi.bookings@gmail.com" });
 }
@@ -173,9 +255,9 @@ function passHtml(rec, ev, kid, i) {
     <div style="text-align:center;color:#F9C440;font-size:14px;letter-spacing:6px;margin-top:18px">PARTY PASS</div>
     <div style="text-align:center;color:#F7931E;font-size:40px;font-weight:bold;margin:6px 0 20px">${esc(rec.event)}</div>
     <div style="background:#FCF2DC;color:#1B1335;border-radius:18px;padding:26px">
-      <div style="font-size:12px;letter-spacing:3px;color:#6E6390">ADMIT ONE CHILD <span style="float:right;color:#157F5B;border:2px solid #157F5B;border-radius:8px;padding:2px 10px;letter-spacing:1px">✓ PAID</span></div>
+      <div style="font-size:12px;letter-spacing:3px;color:#6E6390">${kid.admits ? "ADMITS " + esc(kid.admits).toUpperCase() : "ADMIT ONE CHILD"} <span style="float:right;color:#157F5B;border:2px solid #157F5B;border-radius:8px;padding:2px 10px;letter-spacing:1px">✓ PAID</span></div>
       <div style="font-size:44px;font-weight:bold;margin-top:14px">${esc(kid.name)}</div>
-      <div style="font-size:18px;color:#6E6390">Age ${kid.age}</div>
+      <div style="font-size:18px;color:#6E6390">${kid.admits ? `Pass ${i + 1} of ${rec.kids.length}` : "Age " + kid.age}</div>
       <table style="width:100%;margin-top:18px;font-size:16px;border-collapse:collapse">
         <tr><td style="padding:8px 0;color:#6E6390;font-size:11px;letter-spacing:2px">PARENT</td><td style="color:#6E6390;font-size:11px;letter-spacing:2px">DATE</td></tr>
         <tr><td style="font-weight:bold">${esc(rec.parent)}</td><td style="font-weight:bold">${esc(ev.short || ev.date || "")}</td></tr>
@@ -187,7 +269,7 @@ function passHtml(rec, ev, kid, i) {
       <div style="font-size:28px;font-weight:bold">${rec.code}-${i + 1}</div>
       <div style="font-size:14px;color:#6E6390">Show this pass at the entry</div>
     </div>
-    <div style="text-align:center;font-size:13px;margin-top:18px">WhatsApp +91 72170 54807 · Instagram @monachi.crafts</div>
+    <div style="text-align:center;font-size:13px;margin-top:18px">WhatsApp +91 72170 54807 · Instagram @monachi.curates</div>
   </div>`;
 }
 
@@ -197,7 +279,7 @@ function parentWhatsAppLink(rec) {
   const ev = EVENTS[rec.eventId] || {};
   const names = rec.kids.map((k) => k.name).join(", ");
   const msg = `Hi ${rec.parent}! 🎉 Your booking for the MONACHI ${rec.event} is confirmed.\n\n` +
-    `Booking: ${rec.code}\nChild${rec.kids.length > 1 ? "ren" : ""}: ${names}\nPaid: ₹${rec.amount}\n` +
+    `Booking: ${rec.code}\n${rec.kids.some((k) => k.admits) ? "Passes: " + rec.kidsText : `Child${rec.kids.length > 1 ? "ren" : ""}: ${names}`}\nPaid: ₹${rec.amount}\n` +
     `${ev.date || ""}, ${ev.time || ""}\nVenue: ${ev.venue || ""}\n\n` +
     `Your Party Pass has been emailed to ${rec.email}. You can also download it any time at ${SITE_URL}#mypass (booking code + this number).\n\n` +
     `Please show the pass at the entry. See you there! – Team MONACHI`;
@@ -231,6 +313,7 @@ function sheet(name) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(name);
   if (!sh) { sh = ss.insertSheet(name); sh.appendRow(SHEETS[name]); sh.setFrozenRows(1); sh.getRange(1, 1, 1, SHEETS[name].length).setFontWeight("bold"); }
+  else if (sh.getLastColumn() < SHEETS[name].length) sh.getRange(1, 1, 1, SHEETS[name].length).setValues([SHEETS[name]]).setFontWeight("bold"); // new columns added later
   return sh;
 }
 function findRow(col, value) {
@@ -243,7 +326,7 @@ function readRow(row) {
   const v = sheet("Bookings").getRange(row, 1, 1, SHEETS.Bookings.length).getValues()[0], g = (h) => v[COL[h] - 1];
   let kids = []; try { kids = JSON.parse(g("Children JSON") || "[]"); } catch (_) {}
   return { code: String(g("Booking code")), event: g("Event"), parent: g("Parent name"), phone: String(g("WhatsApp")).replace(/\D/g, ""), email: g("Email"),
-    kidsText: g("Children"), amount: Number(g("Amount (₹)")), status: g("Status"), orderId: String(g("Razorpay order")), eventId: g("Event id"), kids };
+    kidsText: g("Children"), amount: Number(g("Amount (₹)")), status: g("Status"), orderId: String(g("Razorpay order")), eventId: g("Event id"), kids, guestList: g("Guest list") || "" };
 }
 function publicBooking(rec) {
   const ev = EVENTS[rec.eventId] || {};

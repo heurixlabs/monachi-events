@@ -43,4 +43,4 @@ node tools/build-event-pages.js
 Add workshop photos to `assets/workshops/` and list them under `PAST` in `config.js`.
 Use photos of crafts and hands, or get parents' permission before showing children's faces.
 
-Instagram: [@monachi.crafts](https://www.instagram.com/monachi.crafts/)
+Instagram: [@monachi.curates](https://www.instagram.com/monachi.curates/)
