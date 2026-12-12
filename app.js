@@ -10,6 +10,9 @@ const rupee = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const waLink = (text, to = M.WHATSAPP) => "https://wa.me/" + (to || "") + "?text=" + encodeURIComponent(text);
 const closed = (e) => Boolean(e.closes && Date.now() > Date.parse(e.closes));
+// "opens": the event is visible with prices, but nobody can book before this time (Code.gs refuses orders too).
+const notYet = (e) => Boolean(e && e.opens && Date.now() < Date.parse(e.opens));
+const opensDate = (e) => new Date(e.opens).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const open = M.EVENTS.filter((e) => e.status === "open" && !closed(e));
 // Events with their own landing page (layout "gala") are booked ONLY on that page: every other page links there instead.
 const ownPage = (e) => Boolean(e && e.layout === "gala" && e.slug);
@@ -138,7 +141,7 @@ function renderEvents() {
         ${e.activities ? `<ul class="acts">${e.activities.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
         ${e.award ? `<p class="award"><b>★</b> ${esc(e.award)}</p>` : ""}
         ${e.included ? `<ul class="acts">${e.included.slice(0, 5).map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
-        <div class="cta-row">${ownPage(e) ? `<a class="btn btn-orange btn-glow" href="${landingUrl(e)}">Explore &amp; book →</a>${calendarMenu(e)}` : `<a class="btn btn-orange btn-glow" href="#book" data-book="${e.id}">Book now</a>${calendarMenu(e)}${e.slug ? `<a class="note" href="${ROOT}${e.slug}/">Event page →</a>` : ""}`}</div>
+        <div class="cta-row">${ownPage(e) ? `<a class="btn btn-orange btn-glow" href="${landingUrl(e)}">${notYet(e) ? "Explore the Gala →" : "Explore &amp; book →"}</a>${calendarMenu(e)}` : `<a class="btn btn-orange btn-glow" href="#book" data-book="${e.id}">Book now</a>${calendarMenu(e)}${e.slug ? `<a class="note" href="${ROOT}${e.slug}/">Event page →</a>` : ""}`}</div>
       </div>
     </article>`).join("") : `<p class="section-sub">New events are coming soon. Tap "Notify me" below.</p>`;
 
@@ -378,6 +381,7 @@ function localCode(ev) { const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = "
 $("#form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const b = validate(); if (!b) return;
+  if (notYet(b.ev)) { const m = $("#form-msg"); m.className = "msg err"; m.textContent = `Booking opens on ${opensDate(b.ev)}.`; return; }
   if (ONLINE) return payOnline(b);
   // Razorpay is the only way to pay. If online payment isn't configured, don't fall back to the QR flow.
   const m = $("#form-msg"); m.className = "msg err";
@@ -643,7 +647,7 @@ if (barEvent) {
   document.body.classList.add("has-bookbar");
   $("#bb-title").textContent = barEvent.title;
   $("#bb-sub").textContent = `${barEvent.short || barEvent.date} · ${barEvent.passes ? (offerNow(barEvent) ? offerNow(barEvent).label + " " + offerNow(barEvent).note : "passes open") : rupee(barEvent.fee) + " per child"}`;
-  if (ownPage(barEvent) && barEvent !== PAGE_EVENT) { $("#bb-btn").href = landingUrl(barEvent); $("#bb-btn").textContent = "Explore & book"; }
+  if (ownPage(barEvent) && barEvent !== PAGE_EVENT) { $("#bb-btn").href = landingUrl(barEvent); $("#bb-btn").textContent = notYet(barEvent) ? "Explore" : "Explore & book"; }
   else $("#bb-btn").dataset.book = barEvent.id;
   const sync = () => {
     const r = $("#book").getBoundingClientRect(), bookInView = r.top < window.innerHeight * 0.85 && r.bottom > 0;
@@ -651,3 +655,24 @@ if (barEvent) {
   };
   window.addEventListener("scroll", sync, { passive: true }); window.addEventListener("resize", sync); sync();
 } else $("#bookbar").remove();
+
+/* ---------- Booking not open yet (event "opens" date): prices stay visible, every booking button is inactive ---------- */
+const LOCKED = PAGE_EVENT && notYet(PAGE_EVENT) ? PAGE_EVENT : null;
+if (LOCKED) {
+  const label = `Booking opens ${opensDate(LOCKED)}`, SEL = "[data-book], #bb-btn, [data-ouse], #submit-btn";
+  const lock = (b) => {
+    if (b.dataset.locked) return;
+    b.dataset.locked = "1"; b.setAttribute("aria-disabled", "true"); b.classList.add("is-locked"); b.textContent = label;
+    if (b.tagName === "BUTTON") b.disabled = true; else b.removeAttribute("href");
+  };
+  const scan = (root) => { if (root.matches && root.matches(SEL)) lock(root); root.querySelectorAll && root.querySelectorAll(SEL).forEach(lock); };
+  scan(document);
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && scan(n)))).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("click", (ev) => { if (ev.target.closest("[data-locked]")) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
+  document.body.classList.add("pre-open");
+  const note = document.createElement("p"); note.className = "msg pre-open-note";
+  note.textContent = `Booking opens on ${new Date(LOCKED.opens).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}. Explore the passes and prices now, and come back to book.`;
+  $("#form").prepend(note);
+  // Re-enable automatically if the page stays open past the opening time.
+  const wait = Date.parse(LOCKED.opens) - Date.now(); if (wait < 2147483647) setTimeout(() => location.reload(), wait + 2000);
+}

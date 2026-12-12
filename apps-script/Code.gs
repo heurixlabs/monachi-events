@@ -25,6 +25,7 @@ const EVENTS = {
     code: "NY", title: "The Golden Midnight Gala 2027", open: true,
     date: "Thursday, 31 December 2026", short: "Thu 31 Dec 2026", time: "9:00 PM – 12:00 AM",
     venue: "Aura Sky Lounge, Ranipur More (Opp. Prem Nagar Ashram), Haridwar",
+    opens: "2026-12-14T00:00:00+05:30",  // no orders before 14 Dec, 12:00 AM
     closes: "2026-12-31T10:00:00+05:30", // bookings close 31 Dec, 10:00 AM
     // Regular prices from the pricing sheet (12 Dec 2026). Keep in step with config.js. family: counts towards the group offer.
     passes: {
@@ -83,6 +84,7 @@ function doPost(e) {
 function createOrder(b) {
   const ev = EVENTS[b.eventId];
   if (!ev || !ev.open || (ev.closes && Date.now() > Date.parse(ev.closes))) throw new Error("This event isn't taking bookings right now.");
+  if (ev.opens && Date.now() < Date.parse(ev.opens)) throw new Error("Booking for this event opens on " + Utilities.formatDate(new Date(ev.opens), "Asia/Kolkata", "d MMMM yyyy") + ".");
   const parent = clean(b.parent, 80), phone = cleanPhone(b.phone), email = clean(b.email, 120).toLowerCase();
   if (parent.length < 2) throw new Error("Please enter your name.");
   if (!/^[6-9]\d{9}$/.test(phone)) throw new Error("Please enter a 10-digit Indian mobile number.");

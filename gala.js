@@ -134,7 +134,7 @@ function renderNyeHero(e) {
         <span class="nh-title"><span>${esc(a)}</span><span>${esc(b)}</span>${year ? `<small>${year}</small>` : ""}</span>
         <span class="nh-tag">“${esc(e.tagline || "A night to remember.")}”</span>
         <span class="nh-chips">${(e.scenes || []).slice(0, 4).map((x) => `<span>${esc(x.word ? x.word.replace(/\.$/, "") : x.title)}</span>`).join("")}</span>
-        <span class="nh-cta">Explore the Gala &amp; book <b aria-hidden="true">→</b></span>
+        <span class="nh-cta">${notYet(e) ? "Explore the Gala" : "Explore the Gala &amp; book"} <b aria-hidden="true">→</b></span>
         ${o ? `<span class="nh-offer"><b>${esc(o.label)}</b> ${esc(o.note)}</span>` : ""}
       </span>
       <span class="nh-down" aria-hidden="true"><span></span></span>

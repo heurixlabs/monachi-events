@@ -84,6 +84,7 @@ window.MONACHI = {
         { until: "2026-12-25T23:59:59+05:30", pct: 20, label: "Early bird 20% off", note: "until 25 Dec" }
       ],
       group: { family: 4, pct: 8 },    // 4+ family packages in one booking: extra 8% off the whole order (on top of Early Bird)
+      opens: "2026-12-14T00:00:00+05:30",  // booking opens 14 Dec, 12:00 AM: until then every Book button is inactive
       closes: "2026-12-31T10:00:00+05:30", // bookings close 31 Dec, 10:00 AM
       included: [
         "Welcome mocktail on arrival", "Unlimited feast all evening", "Non-stop DJ, dance floor & bonfire", "Tambola with cash prizes (ticket included for ages 10+)",
