@@ -54,7 +54,7 @@ window.MONACHI = {
       tagline: "A night to remember.",
       scenes: [
         { id: "fireworks", word: "Sparkle.", line: "The sky turns gold at twelve", img: "assets/gala/fireworks.jpg", tag: "12:00 AM · Grand finale", title: "Midnight fireworks", text: "Count down the final seconds of 2026 together, and the moment the clock strikes twelve, fireworks light up the sky to welcome 2027." },
-        { id: "feast", word: "Savour.", line: "An unlimited Gala feast", img: "assets/gala/feast.jpg", tag: "All evening", title: "The Gala feast", text: "A signature mocktail when you arrive, then an unlimited feast all evening: hot soup, starters, a full main course and fresh breads.", menu: true },
+        { id: "feast", word: "Savour.", line: "An unlimited Gala feast", img: "assets/gala/feast.jpg", tag: "All evening", title: "The Gala feast", text: "A signature mocktail when you arrive, then an unlimited feast all evening: hot soup, starters, a full main course, an assorted bread basket and ice cream.", menu: true },
         { id: "dj", word: "Dance.", line: "Till the clock strikes twelve", img: "assets/gala/dance.jpg", tag: "Live DJ · All night", title: "Non-stop DJ & dance music", text: "Our DJ keeps the floor alive from the first song to the final countdown: non-stop dance music for every age, and a warm bonfire to gather round between songs." },
         { id: "tambola", word: "Play.", line: "Tambola, cash prizes & surprise games", img: "assets/gala/play-tambola.jpg", tag: "Tambola · Surprise games", title: "Tambola & games", text: "Dab your numbers, call your wins and play for real cash prizes, then join our surprise games, where every round has a winner.", more: ["Main Tambola: a cash prize of up to ₹500 for the final Full House. If two or more guests complete the final Full House together, the prize is shared equally between them.", "Tambola tickets are included in the pass for every guest aged 10 and above, so there is nothing extra to pay.", "Children under 10 are welcome to play too: a ticket is ₹100, paid in cash when tickets are sold at the event.", "All other games are free, with assured prizes for adults, teens and kids. We will reveal the surprise games on the night."] },
         { id: "kids", word: "Create.", line: "Little hands, big ideas", img: "assets/gala/kids.jpg", tag: "For the little ones", title: "Kids' creative corner", text: "Ludo, ball games and a hands-on creative corner, with parents close by all evening." },
@@ -93,7 +93,7 @@ window.MONACHI = {
       ],
       menu: [
         ["Welcome drink", "Signature Mocktail"], ["Soup", "Hot Soup"], ["Starters", "Noodles · French Fries · Manchurian"],
-        ["Main course", "Dal Makhani · Paneer Sabzi · Mix Veg · Rice"], ["Breads", "Garlic Naan · Tandoori Roti"]
+        ["Main course", "Dal Makhani · Paneer Sabzi · Mix Veg · Rice"], ["Breads", "Assorted Bread Basket"], ["Dessert", "Ice Cream"]
       ],
       goodToKnow: [
         "Kids under 5 come free. Add them to your booking so we can plan seats and food.",

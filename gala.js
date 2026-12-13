@@ -165,7 +165,7 @@ function renderGala(e) {
         </button>
         <div class="g-mo-face g-mo-back">
           <small>${esc(s.tag)}</small><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>
-          <div class="g-mo-acts"><button class="g-btn g-ghost" type="button" data-scene="${i}">${s.more ? "Prizes & details" : s.menu ? "See the menu" : "See more"}</button>
+          <div class="g-mo-acts">${s.menu ? `<button class="g-btn g-ghost" type="button" data-menu>See the menu</button>` : `<button class="g-btn g-ghost" type="button" data-scene="${i}">${s.more ? "Prizes & details" : "See more"}</button>`}
           <button class="g-mo-back-btn" type="button" data-flip>↺ Turn back</button></div>
         </div>
       </div>
@@ -248,16 +248,14 @@ function renderGala(e) {
 
     <section class="g-sec" id="g-menu">
       <div class="g-wrap">
-        <article class="g-menucard reveal" aria-labelledby="g-menu-h">
+        <button class="g-menutease reveal" type="button" data-menu aria-haspopup="dialog">
           <span class="g-mc-c tl"></span><span class="g-mc-c tr"></span><span class="g-mc-c bl"></span><span class="g-mc-c br"></span>
-          <p class="g-kicker">03 · New Year's Eve 2026</p>
-          <h2 class="g-mc-title" id="g-menu-h">The Gala Menu</h2>
-          <p class="g-mc-sub">Sip, savour, celebrate</p>
-          <span class="g-mc-rule" aria-hidden="true"><i></i></span>
-          <div class="g-mc-list">${e.menu.map(([k, v]) => `<div class="g-mc-course"><h3>${esc(k)}</h3><p>${v.split(" · ").map(esc).join(' <i aria-hidden="true">✦</i> ')}</p></div>`).join("")}</div>
-          <span class="g-mc-rule" aria-hidden="true"><i></i></span>
-          <p class="g-mc-foot">Unlimited servings all evening</p>
-        </article>
+          <span class="g-kicker">03 · The feast</span>
+          <span class="g-mc-title">The Gala Menu</span>
+          <span class="g-mc-sub">${e.menu.length} courses · unlimited all evening</span>
+          <span class="g-mt-courses">${e.menu.map(([k]) => `<span>${esc(k)}</span>`).join("")}</span>
+          <span class="g-mt-open">Open the full menu <b aria-hidden="true">→</b></span>
+        </button>
       </div>
     </section>
 
@@ -280,6 +278,22 @@ function renderGala(e) {
       </div>
     </section>
 
+    <div class="g-modal g-menumodal" id="g-menu-modal" hidden role="dialog" aria-modal="true" aria-labelledby="g-menu-h">
+      <div class="g-menu-box">
+        <button class="g-x" type="button" data-mclose aria-label="Close the menu">×</button>
+        <article class="g-menucard" aria-labelledby="g-menu-h">
+          <span class="g-mc-c tl"></span><span class="g-mc-c tr"></span><span class="g-mc-c bl"></span><span class="g-mc-c br"></span>
+          <p class="g-kicker">03 · New Year's Eve 2026</p>
+          <h2 class="g-mc-title" id="g-menu-h">The Gala Menu</h2>
+          <p class="g-mc-sub">Sip, savour, celebrate</p>
+          <span class="g-mc-rule" aria-hidden="true"><i></i></span>
+          <div class="g-mc-list">${e.menu.map(([k, v]) => `<div class="g-mc-course"><h3>${esc(k)}</h3><p>${v.split(" · ").map(esc).join(' <i aria-hidden="true">✦</i> ')}</p></div>`).join("")}</div>
+          <span class="g-mc-rule" aria-hidden="true"><i></i></span>
+          <p class="g-mc-foot">Unlimited servings all evening</p>
+        </article>
+        <div class="g-cta" style="justify-content:center;margin-top:18px"><a class="g-btn" href="#book" data-book="${e.id}" data-mclose>Reserve your passes</a></div>
+      </div>
+    </div>
     <div class="g-modal" id="g-modal" hidden role="dialog" aria-modal="true" aria-labelledby="g-modal-h">
       <div class="g-modal-box">
         <button class="g-x" type="button" data-gclose aria-label="Close">×</button>
@@ -323,6 +337,8 @@ function renderGala(e) {
     const mv = ev.target.closest("[data-mo]"); if (mv) { const r = $("#g-mo-rail"), c = $(".g-mo", r); r.scrollBy({ left: Number(mv.dataset.mo) * (c.offsetWidth + 18), behavior: "smooth" }); }
     const sc = ev.target.closest("[data-scene]"); if (sc) openScene(e, e.scenes[+sc.dataset.scene]);
     if (ev.target.closest("[data-gclose]") || ev.target.id === "g-modal") $("#g-modal").hidden = true;
+    if (ev.target.closest("[data-menu]")) { ev.preventDefault(); $("#g-modal").hidden = true; $("#g-menu-modal").hidden = false; $("#g-menu-modal .g-x").focus(); }
+    if (ev.target.closest("[data-mclose]") || ev.target.id === "g-menu-modal") $("#g-menu-modal").hidden = true;
   });
   // the timeline lights up dot by dot each time it scrolls into view (up or down); it resets once it has left the screen
   const flow = $(".g-flow");
@@ -334,12 +350,12 @@ function renderGala(e) {
   // moments rail: keep the "01 / 07" counter in step with the scroll position
   const rail = $("#g-mo-rail");
   rail.addEventListener("scroll", () => { const c = $(".g-mo", rail), i = Math.round(rail.scrollLeft / (c.offsetWidth + 18)); $("#g-mo-now").textContent = pad(Math.min(e.scenes.length, i + 1)); }, { passive: true });
-  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") $("#g-modal").hidden = true; });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { $("#g-modal").hidden = true; $("#g-menu-modal").hidden = true; } });
 }
 function openScene(e, s) {
   $("#g-modal-img").src = asset(s.img); $("#g-modal-tag").textContent = s.tag; $("#g-modal-h").textContent = s.title; $("#g-modal-p").textContent = s.text;
   const more = $("#g-modal-more"); more.innerHTML = (s.more || []).map((m) => `<li>${esc(m)}</li>`).join(""); more.hidden = !s.more;
-  $("#g-modal-extra").innerHTML = s.menu ? `<a class="g-btn g-ghost" href="#g-menu" data-gclose>See the menu</a>` : "";
+  $("#g-modal-extra").innerHTML = s.menu ? `<button class="g-btn g-ghost" type="button" data-menu>See the menu</button>` : "";
   $("#g-modal").hidden = false; $(".g-x").focus();
 }
 
