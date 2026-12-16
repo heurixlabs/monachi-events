@@ -406,7 +406,7 @@ function syncReport() {
   sec("SUMMARY");
   hdr(["Measure", "Value", "", ""]);
   row(["Website visits today", visitsToday]); row(["Website visits, last 7 days", visits7]);
-  row(["Website visits since 16 Dec", (total.total || 0) - (total.total_events || 0)]);
+  row(["Website visits since 16 Dec", days.reduce((a, d) => a + d[1], 0)]);
   row(["Paid bookings", paid.length]); row(["Passes / children booked", paid.reduce((a, r) => a + (Number(r[c("No. of children")]) || 0), 0)]);
   row(["Amount collected (₹)", paid.reduce((a, r) => a + (Number(r[c("Amount (₹)")]) || 0), 0)]);
   row(["Started but not paid", bk.length - paid.length]);
