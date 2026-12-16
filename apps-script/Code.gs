@@ -364,6 +364,7 @@ function gc(path, params) {
   const q = Object.keys(params || {}).map((k) => k + "=" + encodeURIComponent(params[k])).join("&");
   const r = UrlFetchApp.fetch("https://" + GC_SITE + ".goatcounter.com/api/v0" + path + (q ? "?" + q : ""),
     { headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, muteHttpExceptions: true });
+  if (r.getResponseCode() === 404) { console.warn("GoatCounter " + path + ": no data yet"); return {}; } // brand-new or empty range
   if (r.getResponseCode() !== 200) throw new Error("GoatCounter " + path + ": " + r.getResponseCode() + " " + r.getContentText().slice(0, 200));
   Utilities.sleep(300); // API allows 4 requests a second
   return JSON.parse(r.getContentText());
@@ -405,7 +406,7 @@ function syncReport() {
   sec("SUMMARY");
   hdr(["Measure", "Value", "", ""]);
   row(["Website visits today", visitsToday]); row(["Website visits, last 7 days", visits7]);
-  row(["Website visits since 16 Dec", total.total - (total.total_events || 0)]);
+  row(["Website visits since 16 Dec", (total.total || 0) - (total.total_events || 0)]);
   row(["Paid bookings", paid.length]); row(["Passes / children booked", paid.reduce((a, r) => a + (Number(r[c("No. of children")]) || 0), 0)]);
   row(["Amount collected (₹)", paid.reduce((a, r) => a + (Number(r[c("Amount (₹)")]) || 0), 0)]);
   row(["Started but not paid", bk.length - paid.length]);
