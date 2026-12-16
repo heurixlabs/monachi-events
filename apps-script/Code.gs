@@ -347,3 +347,108 @@ function setup() { Object.keys(SHEETS).forEach(sheet); MailApp.getRemainingDaily
 
 /* Optional: send a test alert to yourself. */
 function testAlert() { alertOwner("MONACHI test alert ✅ Bookings will arrive like this.", "MONACHI test alert"); }
+
+/* ---------- MONACHI Report: website visits (GoatCounter) + bookings in one tab ---------- */
+// One-time setup: put your GoatCounter API key in Project Settings → Script properties as GOATCOUNTER_TOKEN,
+// then run setupReport() once from the editor. After that the "Report" tab refreshes itself every hour.
+const GC_SITE = "monachi", GC_SINCE = "2026-12-16T00:00:00Z";
+
+function setupReport() {
+  ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === "syncReport").forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("syncReport").timeBased().everyHours(1).create();
+  syncReport();
+}
+
+function gc(path, params) {
+  const token = prop("GOATCOUNTER_TOKEN"); if (!token) throw new Error("Add GOATCOUNTER_TOKEN in Script properties first.");
+  const q = Object.keys(params || {}).map((k) => k + "=" + encodeURIComponent(params[k])).join("&");
+  const r = UrlFetchApp.fetch("https://" + GC_SITE + ".goatcounter.com/api/v0" + path + (q ? "?" + q : ""),
+    { headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error("GoatCounter " + path + ": " + r.getResponseCode() + " " + r.getContentText().slice(0, 200));
+  Utilities.sleep(300); // API allows 4 requests a second
+  return JSON.parse(r.getContentText());
+}
+
+function syncReport() {
+  const hour = 3600e3, end = new Date(Math.ceil(Date.now() / hour) * hour).toISOString().replace(/\.\d+Z$/, "Z");
+  const range = (from) => ({ start: from, end: end });
+  const daysAgo = (n) => new Date(Math.floor((Date.now() - n * 864e5) / hour) * hour).toISOString().replace(/\.\d+Z$/, "Z");
+  const all = range(GC_SINCE), wk = range(daysAgo(7) < GC_SINCE ? GC_SINCE : daysAgo(7));
+
+  const total = gc("/stats/total", all), hitsAll = gc("/stats/hits", Object.assign({ limit: 100 }, all)).hits || [];
+  const hitsWk = gc("/stats/hits", Object.assign({ limit: 100 }, wk)).hits || [];
+  const refs = gc("/stats/toprefs", Object.assign({ limit: 15 }, all)).stats || [];
+  let locs = []; try { locs = gc("/stats/locations", Object.assign({ limit: 10 }, all)).stats || []; } catch (_) {}
+  const wkCount = {}; hitsWk.forEach((h) => (wkCount[h.path] = h.count));
+  const today = Utilities.formatDate(new Date(), "UTC", "yyyy-MM-dd");
+  const days = (total.stats || []).map((s) => [s.day, s.daily]);
+  const visitsToday = (days.find((d) => d[0] === today) || [0, 0])[1];
+  const visits7 = days.slice(-7).reduce((a, d) => a + d[1], 0);
+  const pages = hitsAll.filter((h) => !h.event), events = hitsAll.filter((h) => h.event);
+  const clicks = events.filter((h) => !/^shop-scan-/.test(h.path)), shops = events.filter((h) => /^shop-scan-/.test(h.path));
+
+  // Bookings, enquiries, notify from this spreadsheet
+  const rows = (name) => { const v = sheet(name).getDataRange().getValues(); v.shift(); return v.filter((r) => r.join("") !== ""); };
+  const bk = rows("Bookings"), enq = rows("Enquiries"), ntf = rows("Notify"), c = (h) => COL[h] - 1;
+  const paid = bk.filter((r) => r[c("Status")] === "Paid");
+  const byEvent = {};
+  paid.forEach((r) => { const e = r[c("Event")] || "Other"; const o = byEvent[e] = byEvent[e] || [0, 0, 0]; o[0]++; o[1] += Number(r[c("No. of children")]) || 0; o[2] += Number(r[c("Amount (₹)")]) || 0; });
+  const byCoupon = {}; paid.forEach((r) => { const k = String(r[c("Coupon")] || "").trim(); if (k) byCoupon[k] = (byCoupon[k] || 0) + 1; });
+
+  const out = [], fmt = [];
+  const sec = (t) => { out.push(["", "", "", ""]); out.push([t, "", "", ""]); fmt.push(["sec", out.length]); };
+  const hdr = (a) => { out.push(a.concat(["", "", "", ""]).slice(0, 4)); fmt.push(["hdr", out.length]); };
+  const row = (a) => out.push(a.concat(["", "", "", ""]).slice(0, 4));
+  row(["MONACHI Report", "Updated " + Utilities.formatDate(new Date(), "Asia/Kolkata", "d MMM yyyy, h:mm a") + " IST", "", ""]); fmt.push(["title", 1]);
+  row(["Refreshes every hour. Website numbers start 16 Dec 2026.", "", "", ""]);
+
+  sec("SUMMARY");
+  hdr(["Measure", "Value", "", ""]);
+  row(["Website visits today", visitsToday]); row(["Website visits, last 7 days", visits7]);
+  row(["Website visits since 16 Dec", total.total - (total.total_events || 0)]);
+  row(["Paid bookings", paid.length]); row(["Passes / children booked", paid.reduce((a, r) => a + (Number(r[c("No. of children")]) || 0), 0)]);
+  row(["Amount collected (₹)", paid.reduce((a, r) => a + (Number(r[c("Amount (₹)")]) || 0), 0)]);
+  row(["Started but not paid", bk.length - paid.length]);
+  row(["Private-party enquiries", enq.length]); row(["'Notify me' sign-ups", ntf.length]);
+
+  sec("PAID BOOKINGS BY EVENT");
+  hdr(["Event", "Bookings", "Passes / children", "Amount (₹)"]);
+  Object.keys(byEvent).forEach((e) => row([e].concat(byEvent[e]))); if (!paid.length) row(["No paid bookings yet"]);
+
+  sec("BUTTON CLICKS");
+  hdr(["Button", "Since 16 Dec", "Last 7 days", ""]);
+  const label = { "click-book": "Book (started booking)", "click-pay-now": "Pay now", "click-explore-gala": "Explore the Gala", "click-whatsapp": "WhatsApp", "click-offers": "Offers",
+    "click-instagram": "Instagram", "click-facebook": "Facebook", "click-email": "Email", "click-call": "Call", "click-book-locked": "Book (before 14 Dec)" };
+  clicks.sort((a, b) => b.count - a.count).forEach((h) => row([label[h.path] || h.path, h.count, wkCount[h.path] || 0])); if (!clicks.length) row(["No clicks yet"]);
+
+  sec("PARTNER SHOPS (poster QR scans)");
+  hdr(["Shop code", "Scans since 16 Dec", "Last 7 days", "Paid bookings with this code"]);
+  shops.sort((a, b) => b.count - a.count).forEach((h) => { const code = h.path.replace("shop-scan-", ""); row([code, h.count, wkCount[h.path] || 0, byCoupon[code] || 0]); });
+  if (!shops.length) row(["No shop scans yet"]);
+
+  sec("PAGES VISITED");
+  hdr(["Page", "Visits since 16 Dec", "Last 7 days", "Title"]);
+  pages.sort((a, b) => b.count - a.count).forEach((h) => row([h.path, h.count, wkCount[h.path] || 0, h.title || ""]));
+
+  sec("WHERE VISITORS CAME FROM");
+  hdr(["Source", "Visits", "", ""]);
+  refs.forEach((s) => row([s.name || "(direct / unknown)", s.count])); if (!refs.length) row(["No data yet"]);
+
+  if (locs.length) { sec("VISITOR LOCATIONS"); hdr(["Location", "Visits", "", ""]); locs.forEach((s) => row([s.name || "Unknown", s.count])); }
+
+  sec("DAILY WEBSITE VISITS");
+  hdr(["Date", "Visits", "", ""]);
+  days.slice().reverse().forEach((d) => row([d[0], d[1]]));
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName("Report"); if (!sh) { sh = ss.insertSheet("Report", 0); }
+  sh.clear(); sh.getRange(1, 1, out.length, 4).setValues(out).setFontFamily("Montserrat").setVerticalAlignment("middle");
+  fmt.forEach(([k, r]) => {
+    const g = sh.getRange(r, 1, 1, 4);
+    if (k === "title") g.setFontSize(16).setFontWeight("bold").setFontColor("#B8924A");
+    if (k === "sec") g.setFontWeight("bold").setFontColor("#FFFFFF").setBackground("#1B1335");
+    if (k === "hdr") g.setFontWeight("bold").setBackground("#F6E7C1");
+  });
+  sh.setColumnWidth(1, 300); sh.setColumnWidths(2, 3, 170); sh.setFrozenRows(2);
+  return { ok: true, rows: out.length };
+}
