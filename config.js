@@ -15,7 +15,7 @@ window.MONACHI = {
   FACEBOOK: "https://www.facebook.com/profile.php?id=61597661781451",
 
   // Visit counter: your GoatCounter code (the "xxx" in xxx.goatcounter.com). Empty = off.
-  GOATCOUNTER: "",
+  GOATCOUNTER: "monachi",
 
   // Live website address (used for share links and calendar invites).
   SITE_URL: "https://heurixlabs.github.io/monachi-events/",
