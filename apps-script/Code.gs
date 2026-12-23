@@ -468,53 +468,77 @@ function galaImage(url) {
   try { const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }); if (r.getResponseCode() === 200) return "data:" + r.getHeaders()["Content-Type"] + ";base64," + Utilities.base64Encode(r.getContent()); } catch (err) { console.error(err); }
   return "";
 }
-function galaPassHtml(rec, ev) {
-  const G = "#E3C27F", g2 = "#B8924A", iv = "#F7EEDD", soft = "#A89F8E", bg = "#0B0A0F", card = "#17141D";
-  const banner = galaImage(SITE_URL + "assets/pass/nye-fireworks.jpg");
-  const qr = galaImage("https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=" + encodeURIComponent("MONACHI GALA " + rec.code));
-  const guests = galaGuests(rec);
-  const guestRows = guests.map((x) => `<tr><td style="padding:4px 0;border-bottom:1px solid #2C2734;color:${iv};font-size:14px">${esc(x.name)}${x.lead ? ` <span style="color:${G};font-size:11px;letter-spacing:2px">&nbsp;LEAD GUEST</span>` : ""}</td><td style="padding:4px 0;border-bottom:1px solid #2C2734;color:${soft};font-size:13px;text-align:right">${x.age ? "Age " + esc(x.age) : ""}</td></tr>`).join("");
-  const lbl = (t) => `<div style="color:${g2};font-size:10px;letter-spacing:3px">${t}</div>`;
-  return `<table width="686" cellpadding="0" cellspacing="0" bgcolor="${bg}" style="background-color:${bg};border:3px solid ${g2};border-collapse:collapse;font-family:Arial,sans-serif"><tr><td bgcolor="${bg}" style="background-color:${bg};padding:0 0 18px">
-  ${banner ? `<img src="${banner}" style="display:block;width:680px;height:174px" width="680" height="174">` : `<div style="height:40px"></div>`}
-  <div style="text-align:center;margin-top:-34px">
-    <div style="color:${G};font-size:11px;letter-spacing:6px">MONACHI PRESENTS</div>
-    <div style="color:${G};font-family:Georgia,'Times New Roman',serif;font-size:36px;letter-spacing:2px;margin-top:4px">THE GOLDEN</div>
-    <div style="color:${G};font-family:Georgia,'Times New Roman',serif;font-size:36px;letter-spacing:2px">MIDNIGHT GALA</div>
-    <div style="color:${iv};font-family:Georgia,'Times New Roman',serif;font-size:20px;letter-spacing:10px;margin-top:2px">2027</div>
-    <div style="margin:10px auto 0;width:420px;border-top:1px solid ${g2}"></div>
-    <div style="color:${iv};font-size:12px;letter-spacing:5px;margin-top:8px">NEW YEAR'S EVE &nbsp;·&nbsp; ENTRY PASS</div>
-  </div>
-  <table width="628" cellpadding="0" cellspacing="0" style="margin:16px 26px 0;border-collapse:collapse"><tr><td bgcolor="${card}" style="background-color:${card};border:1.5px solid ${g2};padding:18px 22px">
-    <table style="width:100%;border-collapse:collapse"><tr>
-      <td style="vertical-align:top">
-        ${lbl("PASSES")}
-        <div style="color:${iv};font-size:22px;font-weight:bold;margin-top:6px;line-height:1.3">${esc(rec.kidsText)}</div>
-        <div style="margin-top:12px"><span style="border:1.5px solid ${G};color:${G};font-size:12px;letter-spacing:3px;padding:4px 12px">✓ PAID</span></div>
-        <div style="margin-top:16px">${lbl("BOOKING CODE")}<div style="color:${G};font-size:30px;font-weight:bold;letter-spacing:3px;margin-top:4px">${rec.code}</div></div>
-      </td>
-      <td style="width:150px;text-align:right;vertical-align:top">${qr ? `<img src="${qr}" style="width:140px;height:140px;border:4px solid ${G};background:#fff">` : ""}</td>
-    </tr></table>
-    <div style="border-top:1px dashed #4A4253;margin:14px 0 10px"></div>
-    ${lbl("GUESTS")}
-    <table style="width:100%;border-collapse:collapse;margin-top:6px">${guestRows || `<tr><td style="color:${iv}">${esc(rec.parent)}</td></tr>`}</table>
-    <table style="width:100%;border-collapse:collapse;margin-top:12px"><tr>
-      <td style="vertical-align:top;width:34%">${lbl("DATE")}<div style="color:${iv};font-size:15px;font-weight:bold;margin-top:4px">${esc(ev.short || ev.date || "")}</div></td>
-      <td style="vertical-align:top;width:30%">${lbl("TIME")}<div style="color:${iv};font-size:15px;font-weight:bold;margin-top:4px">${esc(ev.time || "")}</div></td>
-      <td style="vertical-align:top">${lbl("DRESS CODE")}<div style="color:${G};font-size:15px;font-weight:bold;margin-top:4px">${esc(ev.dress || "")}</div></td>
-    </tr></table>
-    <div style="margin-top:10px">${lbl("VENUE")}<div style="color:${iv};font-size:15px;font-weight:bold;margin-top:4px">${esc(ev.venue || "")}</div></div>
-  </td></tr></table>
-  <div style="margin:12px 28px 0;color:${soft};font-size:11.5px;line-height:1.55">
-    ✦ Show this pass at the entry (on your phone is fine). &nbsp;✦ The lead guest carries a photo ID (Aadhaar). &nbsp;✦ Ages are checked at the entry; a different age pays the counter price.
-  </div>
-  <div style="text-align:center;margin-top:12px;color:${G};font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:19px">See you on the 31st! ✨</div>
-  <div style="text-align:center;margin-top:8px;color:${soft};font-size:12px">WhatsApp +91 72170 54807 · monachi.bookings@gmail.com · Instagram @monachi.curates</div>
-</td></tr></table>`;
+// The Gala pass is drawn as one landscape Google Slides "ticket" and exported to PDF.
+// (Google's HTML-to-PDF drops background colours, so a black pass can't be made from HTML.)
+function galaPassPdf(rec, ev) {
+  const G = "#E3C27F", G2 = "#B8924A", IV = "#F7EEDD", SOFT = "#A89F8E", BG = "#0B0A0F", CARD = "#17141D";
+  const pres = SlidesApp.create("MONACHI pass " + rec.code), file = DriveApp.getFileById(pres.getId());
+  try {
+    const sl = pres.getSlides()[0]; sl.getPageElements().forEach((e) => e.remove());
+    sl.getBackground().setSolidFill(BG);
+    const W = pres.getPageWidth(), H = pres.getPageHeight(); // 720 × 405 pt
+    const tb = (text, x, y, w, h, o) => {
+      o = o || {}; const box = sl.insertTextBox(String(text), x, y, w, h), tr = box.getText(), st = tr.getTextStyle();
+      st.setFontFamily(o.font || "Montserrat").setFontSize(o.size || 10).setForegroundColor(o.color || IV).setBold(Boolean(o.bold)).setItalic(Boolean(o.italic));
+      tr.getParagraphStyle().setParagraphAlignment(o.align === "center" ? SlidesApp.ParagraphAlignment.CENTER : o.align === "right" ? SlidesApp.ParagraphAlignment.END : SlidesApp.ParagraphAlignment.START)
+        .setSpaceAbove(0).setSpaceBelow(o.gap || 0).setLineSpacing(o.line || 100);
+      box.setContentAlignment(SlidesApp.ContentAlignment.TOP); return box;
+    };
+    const rect = (x, y, w, h, fill, line, weight) => {
+      const r = sl.insertShape(SlidesApp.ShapeType.RECTANGLE, x, y, w, h);
+      if (fill) r.getFill().setSolidFill(fill); else r.getFill().setTransparent();
+      if (line) { r.getBorder().getLineFill().setSolidFill(line); r.getBorder().setWeight(weight || 1); } else r.getBorder().setTransparent();
+      return r;
+    };
+    const img = (url) => { try { const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }); return r.getResponseCode() === 200 ? r.getBlob() : null; } catch (_) { return null; } };
+    const LW = 468; // left column width
+
+    // Left: fireworks, title, guests, details
+    const banner = img(SITE_URL + "assets/pass/nye-fireworks.jpg");
+    if (banner) sl.insertImage(banner, 0, 0, LW, LW * 307 / 1200);
+    tb("MONACHI  PRESENTS", 0, 92, LW, 16, { size: 8, color: G, align: "center", bold: true });
+    tb("THE GOLDEN MIDNIGHT GALA", 0, 106, LW, 30, { font: "Cinzel", size: 23, color: G, align: "center", bold: true });
+    tb("2027   ·   NEW YEAR'S EVE   ·   ENTRY PASS", 0, 136, LW, 16, { size: 8.5, color: IV, align: "center" });
+    const ln = sl.insertLine(SlidesApp.LineCategory.STRAIGHT, 84, 156, LW - 84, 156); ln.getLineFill().setSolidFill(G2); ln.setWeight(0.75);
+
+    const guests = galaGuests(rec), n = guests.length || 1, cols = n > 7 ? 2 : 1, rows = Math.ceil(n / cols);
+    const fs = rows > 9 ? 7.5 : rows > 7 ? 8.5 : 10;
+    tb("GUESTS", 28, 164, 200, 12, { size: 7, color: G2, bold: true });
+    const colW = (LW - 56) / cols;
+    for (let c = 0; c < cols; c++) {
+      const part = (guests.length ? guests : [{ name: rec.parent, age: "" }]).slice(c * rows, (c + 1) * rows);
+      const t = part.map((x) => `${x.name}${x.age ? "  ·  " + x.age : ""}${x.lead ? "  (lead)" : ""}`).join("\n");
+      tb(t, 28 + c * colW, 177, colW - 6, 120, { size: fs, color: IV, line: 115 });
+    }
+    const L = (t, x, y, w) => tb(t, x, y, w, 12, { size: 7, color: G2, bold: true });
+    const V = (t, x, y, w, color) => tb(t, x, y, w, 16, { size: 10, color: color || IV, bold: true });
+    L("DATE", 28, 300, 120); V(ev.short || ev.date || "", 28, 311, 130);
+    L("TIME", 160, 300, 120); V(ev.time || "", 160, 311, 140);
+    L("DRESS CODE", 306, 300, 150); V(ev.dress || "", 306, 311, 150, G);
+    L("VENUE", 28, 332, 120); tb(ev.venue || "", 28, 343, LW - 40, 26, { size: 9, color: IV, bold: true });
+    tb("See you on the 31st! ✨", 28, 372, 220, 20, { font: "Playfair Display", size: 13, color: G, italic: true });
+    tb("WhatsApp +91 72170 54807  ·  @monachi.curates", 220, 377, LW - 232, 14, { size: 7, color: SOFT, align: "right" });
+
+    // Right: ticket stub card
+    const X = LW + 12, CW = W - X - 12;
+    rect(X, 12, CW, H - 24, CARD, G2, 1);
+    tb("ENTRY PASS", X, 24, CW, 14, { font: "Cinzel", size: 10, color: G, align: "center", bold: true });
+    const qr = img("https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=" + encodeURIComponent("MONACHI GALA " + rec.code));
+    if (qr) { rect(X + (CW - 124) / 2, 44, 124, 124, "#FFFFFF", G, 2); sl.insertImage(qr, X + (CW - 116) / 2, 48, 116, 116); }
+    tb("BOOKING CODE", X, 178, CW, 12, { size: 7, color: G2, align: "center", bold: true });
+    tb(rec.code, X, 190, CW, 26, { font: "Cinzel", size: 20, color: G, align: "center", bold: true });
+    tb("PASSES", X, 222, CW, 12, { size: 7, color: G2, align: "center", bold: true });
+    tb(rec.kidsText, X + 10, 234, CW - 20, 40, { size: 10, color: IV, align: "center", bold: true });
+    rect(X + (CW - 70) / 2, 280, 70, 20, null, G, 1);
+    tb("✓  PAID", X + (CW - 70) / 2, 284, 70, 14, { size: 8, color: G, align: "center", bold: true });
+    tb("Show this pass at the entry.\nLead guest: bring a photo ID (Aadhaar).\nAges are checked at the entry.", X + 10, 312, CW - 20, 50, { size: 7.5, color: SOFT, align: "center", line: 125 });
+    pres.saveAndClose();
+    return file.getAs("application/pdf").setName(`MONACHI-Gala-Pass-${rec.code}.pdf`);
+  } finally { file.setTrashed(true); }
 }
 function emailGala(rec, ev) {
   const G = "#B8924A", link = SITE_URL + (ev.page || "") + "#mypass";
-  const pdf = Utilities.newBlob(`<html><body bgcolor="#0B0A0F" style="margin:0;background-color:#0B0A0F">${galaPassHtml(rec, ev)}</body></html>`, "text/html", "pass.html").getAs("application/pdf").setName(`MONACHI-Gala-Pass-${rec.code}.pdf`);
+  const pdf = galaPassPdf(rec, ev);
   const row = (k, v) => `<tr><td style="padding:7px 14px 7px 0;color:#8A8296;font-size:13px;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:7px 0;color:#1B1726;font-size:14px">${v}</td></tr>`;
   const html = `<div style="background:#F4EFE6;padding:18px 0;font-family:Arial,sans-serif"><div style="max-width:580px;margin:0 auto;background:#fff">
   <div style="background:#0B0A0F;text-align:center;padding:0 0 22px">
@@ -549,7 +573,7 @@ function emailGala(rec, ev) {
 // Editor helper: emails a sample Gala confirmation (with the PDF pass) to OWNER_EMAIL only, to check the design.
 function previewGalaPass() {
   const to = prop("OWNER_EMAIL") || "monachi.bookings@gmail.com";
-  emailGala({ code: "NYSAMPLE", eventId: "nye-2027", parent: "Sample Guest", email: to, kidsText: "1 × Family of 4 - Kids", amount: 2640,
+  emailGala({ code: "NYTEST" + Utilities.formatDate(new Date(), "Asia/Kolkata", "HHmm"), eventId: "nye-2027", parent: "Sample Guest", email: to, kidsText: "1 × Family of 4 - Kids", amount: 2640,
     guestList: "Lead: Sample Guest (36); Riya Guest (34, Family of 4 - Kids); Aarav Guest (8, Family of 4 - Kids); Anaya Guest (6, Family of 4 - Kids)" }, EVENTS["nye-2027"]);
   return "Sample sent to " + to;
 }
