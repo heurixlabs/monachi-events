@@ -536,8 +536,10 @@ function galaPassPdf(rec, ev) {
     return file.getAs("application/pdf").setName(`MONACHI-Gala-Pass-${rec.code}.pdf`);
   } finally { file.setTrashed(true); }
 }
-function emailGala(rec, ev) {
+function emailGala(rec, ev, opts) {
+  opts = opts || {};
   const G = "#B8924A", link = SITE_URL + (ev.page || "") + "#mypass";
+  const days = galaDaysLeft(), when = days <= 0 ? "TONIGHT'S THE NIGHT" : days === 1 ? "TOMORROW NIGHT" : days + " DAYS TO GO";
   const pdf = galaPassPdf(rec, ev);
   const row = (k, v) => `<tr><td style="padding:7px 14px 7px 0;color:#8A8296;font-size:13px;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:7px 0;color:#1B1726;font-size:14px">${v}</td></tr>`;
   const html = `<div style="background:#F4EFE6;padding:18px 0;font-family:Arial,sans-serif"><div style="max-width:580px;margin:0 auto;background:#fff">
@@ -545,11 +547,11 @@ function emailGala(rec, ev) {
     <img src="${SITE_URL}assets/pass/nye-fireworks.jpg" alt="" style="display:block;width:100%;max-width:580px">
     <div style="color:#E3C27F;font-size:11px;letter-spacing:5px;margin-top:-18px">MONACHI PRESENTS</div>
     <div style="color:#E3C27F;font-family:Georgia,serif;font-size:28px;letter-spacing:1px;margin-top:6px">The Golden Midnight Gala 2027</div>
-    <div style="color:#F7EEDD;font-size:13px;letter-spacing:3px;margin-top:8px">YOU'RE ON THE GUEST LIST ✨</div>
+    <div style="color:#F7EEDD;font-size:13px;letter-spacing:3px;margin-top:8px">${opts.reminder ? when : "YOU'RE ON THE GUEST LIST"} ✨</div>
   </div>
   <div style="padding:24px 28px">
     <p style="margin:0 0 14px;font-size:15px;color:#1B1726">Hi ${esc(rec.parent)},</p>
-    <p style="margin:0 0 16px;font-size:15px;color:#1B1726;line-height:1.55">Thank you for booking with MONACHI! Your entry pass is attached as a PDF. Show it at the entry (on your phone is fine). We can't wait to ring in 2027 with you.</p>
+    <p style="margin:0 0 16px;font-size:15px;color:#1B1726;line-height:1.55">${opts.reminder ? "The countdown is on! Here's everything you need for the Gala, with your entry pass attached again so it's easy to find on the night. Show it at the entry (on your phone is fine)." : "Thank you for booking with MONACHI! Your entry pass is attached as a PDF. Show it at the entry (on your phone is fine). We can't wait to ring in 2027 with you."}</p>
     <table style="border-collapse:collapse;width:100%;border-top:1px solid #EEE6D6;border-bottom:1px solid #EEE6D6">
       ${row("Booking code", `<b style="letter-spacing:2px">${rec.code}</b>`)}
       ${row("Passes", esc(rec.kidsText))}
@@ -567,7 +569,8 @@ function emailGala(rec, ev) {
     <p style="margin:20px 0 0;font-size:13px;color:#6B6478">Questions? WhatsApp +91 72170 54807 · monachi.bookings@gmail.com · Instagram @monachi.curates</p>
     <p style="margin:14px 0 0;color:${G};font-family:Georgia,serif;font-style:italic;font-size:16px">See you on the 31st! – Team MONACHI</p>
   </div></div></div>`;
-  MailApp.sendEmail({ to: rec.email, subject: `Your Gala entry pass ✨ The Golden Midnight Gala 2027 · ${rec.code}`, htmlBody: html, attachments: [pdf], name: "MONACHI Events", replyTo: prop("OWNER_EMAIL") || "monachi.bookings@gmail.com" });
+  MailApp.sendEmail({ to: rec.email, subject: opts.reminder ? `${days <= 0 ? "Tonight" : days === 1 ? "Tomorrow" : days + " days to go"} ✨ Your Gala entry pass · The Golden Midnight Gala 2027 · ${rec.code}` : `Your Gala entry pass ✨ The Golden Midnight Gala 2027 · ${rec.code}`, htmlBody: html, attachments: [pdf], name: "MONACHI Events", replyTo: prop("OWNER_EMAIL") || "monachi.bookings@gmail.com" });
+  if (!opts.reminder && Date.now() >= Date.parse(GALA_REMINDER.start)) PropertiesService.getScriptProperties().setProperty("REM_" + rec.code, "with pass");
 }
 
 // Editor helper: emails a sample Gala confirmation (with the PDF pass) to OWNER_EMAIL only, to check the design.
@@ -589,3 +592,48 @@ function resendPass(code) {
   console.log("Pass re-sent to " + rec.email + " for " + rec.code);
 }
 function resendSD3RPF() { resendPass("MON-NY-SD3RPF"); }
+
+// ---- Gala reminder emails (from 28 Dec, 9 AM IST) ----
+// Every PAID Gala booking gets one reminder with the pass attached. Bookings paid after the start
+// already get the pass email, which counts as their reminder. Sent ones are kept in script
+// properties (REM_<code>) and noted in the sheet's "Pass emailed" column, so nobody gets it twice.
+const GALA_REMINDER = { event: "nye-2027", start: "2026-12-28T09:00:00+05:30", stop: "2026-12-31T21:00:00+05:30" };
+function galaDaysLeft() {
+  const today = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
+  return Math.round((Date.parse("2026-12-31T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
+}
+function setupGalaReminders() {
+  ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === "sendGalaReminders").forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("sendGalaReminders").timeBased().everyHours(1).create();
+  return "Hourly reminder check is on. First emails go out " + GALA_REMINDER.start;
+}
+function sendGalaReminders() {
+  const now = Date.now();
+  if (now < Date.parse(GALA_REMINDER.start) || now > Date.parse(GALA_REMINDER.stop)) return "Outside the reminder window.";
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return "Busy.";
+  try {
+    const props = PropertiesService.getScriptProperties(), sh = sheet("Bookings"), n = sh.getLastRow(), started = now;
+    let sent = 0, failed = 0;
+    for (let row = 2; row <= n; row++) {
+      if (Date.now() - started > 4.5 * 60 * 1000) break; // stay under Apps Script's 6-minute limit; the next run continues
+      const rec = readRow(row);
+      if (rec.eventId !== GALA_REMINDER.event || rec.status !== "Paid" || !rec.email || props.getProperty("REM_" + rec.code)) continue;
+      try {
+        emailGala(rec, EVENTS[rec.eventId], { reminder: true });
+        const stamp = Utilities.formatDate(new Date(), "Asia/Kolkata", "d MMM, h:mm a");
+        props.setProperty("REM_" + rec.code, stamp);
+        const cell = sh.getRange(row, COL["Pass emailed"]); cell.setValue(String(cell.getValue() || "") + " · Reminder " + stamp);
+        sent++;
+      } catch (err) { failed++; console.error("Reminder failed for " + rec.code, err); }
+    }
+    if (failed) alertOwner(`Gala reminders: ${sent} sent, ${failed} failed. Check Apps Script → Executions.`, "MONACHI: some Gala reminders failed");
+    return `Reminders sent: ${sent}, failed: ${failed}`;
+  } finally { lock.releaseLock(); }
+}
+// Editor helper: emails a sample reminder (as it will look on 28 Dec) to OWNER_EMAIL only.
+function previewGalaReminder() {
+  const to = prop("OWNER_EMAIL") || "monachi.bookings@gmail.com";
+  emailGala({ code: "NYREMIND", eventId: "nye-2027", parent: "Sample Guest", email: to, kidsText: "1 × Family of 4 - Kids", amount: 2640,
+    guestList: "Lead: Sample Guest (36); Riya Guest (34, Family of 4 - Kids); Aarav Guest (8, Family of 4 - Kids); Anaya Guest (6, Family of 4 - Kids)" }, EVENTS["nye-2027"], { reminder: true });
+  return "Sample reminder sent to " + to;
+}
