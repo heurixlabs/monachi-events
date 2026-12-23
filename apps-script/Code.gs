@@ -577,3 +577,15 @@ function previewGalaPass() {
     guestList: "Lead: Sample Guest (36); Riya Guest (34, Family of 4 - Kids); Aarav Guest (8, Family of 4 - Kids); Anaya Guest (6, Family of 4 - Kids)" }, EVENTS["nye-2027"]);
   return "Sample sent to " + to;
 }
+
+// Re-send the current pass email for one paid booking (run from the editor).
+function resendPass(code) {
+  const row = findRow(COL["Booking code"], String(code || "").toUpperCase().trim());
+  if (!row) throw new Error("Booking not found: " + code);
+  const rec = readRow(row);
+  if (rec.status !== "Paid") throw new Error("Booking is not paid: " + code);
+  emailParent(rec);
+  sheet("Bookings").getRange(row, COL["Pass emailed"]).setValue("Re-sent " + Utilities.formatDate(new Date(), "Asia/Kolkata", "d MMM, h:mm a"));
+  console.log("Pass re-sent to " + rec.email + " for " + rec.code);
+}
+function resendSD3RPF() { resendPass("MON-NY-SD3RPF"); }
