@@ -475,8 +475,8 @@ function galaPassHtml(rec, ev) {
   const guests = galaGuests(rec);
   const guestRows = guests.map((x) => `<tr><td style="padding:4px 0;border-bottom:1px solid #2C2734;color:${iv};font-size:14px">${esc(x.name)}${x.lead ? ` <span style="color:${G};font-size:11px;letter-spacing:2px">&nbsp;LEAD GUEST</span>` : ""}</td><td style="padding:4px 0;border-bottom:1px solid #2C2734;color:${soft};font-size:13px;text-align:right">${x.age ? "Age " + esc(x.age) : ""}</td></tr>`).join("");
   const lbl = (t) => `<div style="color:${g2};font-size:10px;letter-spacing:3px">${t}</div>`;
-  return `<div style="background:${bg};width:680px;padding:0 0 18px;font-family:Arial,sans-serif;border:3px solid ${g2}">
-  ${banner ? `<img src="${banner}" style="display:block;width:680px;height:174px">` : `<div style="height:40px"></div>`}
+  return `<table width="686" cellpadding="0" cellspacing="0" bgcolor="${bg}" style="background-color:${bg};border:3px solid ${g2};border-collapse:collapse;font-family:Arial,sans-serif"><tr><td bgcolor="${bg}" style="background-color:${bg};padding:0 0 18px">
+  ${banner ? `<img src="${banner}" style="display:block;width:680px;height:174px" width="680" height="174">` : `<div style="height:40px"></div>`}
   <div style="text-align:center;margin-top:-34px">
     <div style="color:${G};font-size:11px;letter-spacing:6px">MONACHI PRESENTS</div>
     <div style="color:${G};font-family:Georgia,'Times New Roman',serif;font-size:36px;letter-spacing:2px;margin-top:4px">THE GOLDEN</div>
@@ -485,7 +485,7 @@ function galaPassHtml(rec, ev) {
     <div style="margin:10px auto 0;width:420px;border-top:1px solid ${g2}"></div>
     <div style="color:${iv};font-size:12px;letter-spacing:5px;margin-top:8px">NEW YEAR'S EVE &nbsp;·&nbsp; ENTRY PASS</div>
   </div>
-  <div style="margin:16px 28px 0;background:${card};border:1.5px solid ${g2};padding:18px 22px">
+  <table width="628" cellpadding="0" cellspacing="0" style="margin:16px 26px 0;border-collapse:collapse"><tr><td bgcolor="${card}" style="background-color:${card};border:1.5px solid ${g2};padding:18px 22px">
     <table style="width:100%;border-collapse:collapse"><tr>
       <td style="vertical-align:top">
         ${lbl("PASSES")}
@@ -504,17 +504,17 @@ function galaPassHtml(rec, ev) {
       <td style="vertical-align:top">${lbl("DRESS CODE")}<div style="color:${G};font-size:15px;font-weight:bold;margin-top:4px">${esc(ev.dress || "")}</div></td>
     </tr></table>
     <div style="margin-top:10px">${lbl("VENUE")}<div style="color:${iv};font-size:15px;font-weight:bold;margin-top:4px">${esc(ev.venue || "")}</div></div>
-  </div>
+  </td></tr></table>
   <div style="margin:12px 28px 0;color:${soft};font-size:11.5px;line-height:1.55">
     ✦ Show this pass at the entry (on your phone is fine). &nbsp;✦ The lead guest carries a photo ID (Aadhaar). &nbsp;✦ Ages are checked at the entry; a different age pays the counter price.
   </div>
   <div style="text-align:center;margin-top:12px;color:${G};font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:19px">See you on the 31st! ✨</div>
   <div style="text-align:center;margin-top:8px;color:${soft};font-size:12px">WhatsApp +91 72170 54807 · monachi.bookings@gmail.com · Instagram @monachi.curates</div>
-</div>`;
+</td></tr></table>`;
 }
 function emailGala(rec, ev) {
   const G = "#B8924A", link = SITE_URL + (ev.page || "") + "#mypass";
-  const pdf = Utilities.newBlob(`<html><body style="margin:0;background:#0B0A0F">${galaPassHtml(rec, ev)}</body></html>`, "text/html", "pass.html").getAs("application/pdf").setName(`MONACHI-Gala-Pass-${rec.code}.pdf`);
+  const pdf = Utilities.newBlob(`<html><body bgcolor="#0B0A0F" style="margin:0;background-color:#0B0A0F">${galaPassHtml(rec, ev)}</body></html>`, "text/html", "pass.html").getAs("application/pdf").setName(`MONACHI-Gala-Pass-${rec.code}.pdf`);
   const row = (k, v) => `<tr><td style="padding:7px 14px 7px 0;color:#8A8296;font-size:13px;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:7px 0;color:#1B1726;font-size:14px">${v}</td></tr>`;
   const html = `<div style="background:#F4EFE6;padding:18px 0;font-family:Arial,sans-serif"><div style="max-width:580px;margin:0 auto;background:#fff">
   <div style="background:#0B0A0F;text-align:center;padding:0 0 22px">
