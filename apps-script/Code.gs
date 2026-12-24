@@ -28,21 +28,25 @@ const EVENTS = {
     venue: "Aura Sky Lounge, Ranipur More (Opp. Prem Nagar Ashram), Haridwar",
     opens: "2026-12-14T00:00:00+05:30",  // no orders before 14 Dec, 12:00 AM
     closes: "2026-12-31T10:00:00+05:30", // bookings close 31 Dec, 10:00 AM
-    // Regular prices from the pricing sheet (12 Dec 2026). Keep in step with config.js. family: counts towards the group offer.
+    // Regular prices from the pricing sheet (12 Dec 2026). Keep in step with config.js. seats: paying guests each pass admits (counts towards the group offer).
     passes: {
-      famkids:  { label: "Family of 4 - Kids", admits: "2 adults + 2 children (5-9)", price: 3300, family: true },
-      fammixed: { label: "Family of 4 - Mixed", admits: "2 adults + 1 child (5-9) + 1 teen (10-17)", price: 3500, family: true },
-      famteens: { label: "Family of 4 - Teens", admits: "2 adults + 2 teens (10-17)", price: 3900, family: true },
-      couple:   { label: "Couple package", admits: "2 adults (18+)", price: 2200 },
-      adult:    { label: "Adult pass", admits: "1 guest (18+)", price: 1200 },
-      teen:     { label: "Teen pass", admits: "1 guest (10-17)", price: 1100 },
-      child:    { label: "Child pass", admits: "1 child (5-9)", price: 700 }
+      famkids:  { label: "Family of 4 - Kids", admits: "2 adults + 2 children (5-9)", price: 3300, seats: 4, family: true },
+      fammixed: { label: "Family of 4 - Mixed", admits: "2 adults + 1 child (5-9) + 1 teen (10-17)", price: 3500, seats: 4, family: true },
+      famteens: { label: "Family of 4 - Teens", admits: "2 adults + 2 teens (10-17)", price: 3900, seats: 4, family: true },
+      couple:   { label: "Couple package", admits: "2 adults (18+)", price: 2200, seats: 2 },
+      adult:    { label: "Adult pass", admits: "1 guest (18+)", price: 1200, seats: 1 },
+      teen:     { label: "Teen pass", admits: "1 guest (10-17)", price: 1100, seats: 1 },
+      child:    { label: "Child pass", admits: "1 child (5-9)", price: 700, seats: 1 }
     },
     // Offer price = actual price minus pct, until the date. After the last date: actual price.
     offers: [{ until: "2026-12-25T23:59:59+05:30", pct: 20 }],
-    group: { family: 4, pct: 8 }, // 4+ family packages: 8% off the whole order (stacks on the Early Bird price)
+    // Group offers, by date (the first one not yet ended applies). Keep in step with config.js.
+    groups: [
+      { until: "2026-12-25T23:59:59+05:30", family: 4, pct: 8 },  // 4+ family packages: 8% off the whole order, on top of Early Bird
+      { until: "2026-12-31T10:00:00+05:30", guests: 10, pct: 10 } // 10+ paying guests, any passes (under-5s not counted): 10% off, regular prices
+    ],
     // Coupons stay here only, never on the website. 5% extra, on top of the Early Bird price. One coupon per booking.
-    // Never with the group offer: if a booking has 4+ family packages, the 8% group offer applies instead.
+    // Never with the group offer: if a booking qualifies for the group offer, that applies instead.
     coupons: {
       GALA5REF: { pct: 5, until: "2026-12-31T10:00:00+05:30" } // referral code: guests referred by partners and families
       // Partner thank-you codes: one booking each. Add one line per partner, e.g.
@@ -60,7 +64,7 @@ const COL = Object.fromEntries(SHEETS.Bookings.map((h, i) => [h, i + 1]));
 const MAX_KIDS = 6;
 
 /* ---------- Web app entry points ---------- */
-function doGet() { return json({ ok: true, service: "MONACHI Events" }); }
+function doGet() { return json({ ok: true, service: "MONACHI Events", groups: EVENTS["nye-2027"].groups }); }
 
 function doPost(e) {
   try {
@@ -107,6 +111,7 @@ function createOrder(b) {
 
 /* ---------- Pass events (e.g. the New Year Gala): pass types, date offers, group offer, coupons ---------- */
 function offerPct(ev) { const o = (ev.offers || []).find((x) => Date.now() <= Date.parse(x.until)); return o ? o.pct : 0; }
+function groupNow(ev) { return (ev.groups || []).find((g) => Date.now() <= Date.parse(g.until)) || null; }
 function couponFor(ev, code) {
   code = String(code || "").toUpperCase().trim(); if (!code) return null;
   const c = ev.coupons && ev.coupons[code];
@@ -129,17 +134,17 @@ function checkCoupon(b) {
   return { ok: true, code: c.code, pct: c.pct };
 }
 function quotePasses(ev, passes, couponCode) {
-  const pct = offerPct(ev), items = []; let sub = 0, count = 0, family = 0;
+  const pct = offerPct(ev), items = []; let sub = 0, count = 0, guests = 0, family = 0;
   Object.keys(ev.passes).forEach((id) => {
     const n = Math.max(0, Math.min(20, parseInt((passes || {})[id], 10) || 0)); if (!n) return;
     const p = ev.passes[id], unit = Math.round(p.price * (100 - pct) / 100);
     for (let i = 0; i < n; i++) items.push({ name: p.label, admits: p.admits, type: id });
-    sub += unit * n; count += n; if (p.family) family += n;
+    sub += unit * n; count += n; guests += (p.seats || 1) * n; if (p.family) family += n;
   });
   if (!count) throw new Error("Choose at least one pass.");
-  const groupOn = Boolean(ev.group && family >= ev.group.family);
+  const g = groupNow(ev), groupOn = Boolean(g && (g.family ? family >= g.family : guests >= g.guests));
   const coupon = groupOn ? null : couponFor(ev, couponCode);
-  const disc = groupOn ? Math.round(sub * ev.group.pct / 100) : coupon ? Math.round(sub * coupon.pct / 100) : 0;
+  const disc = groupOn ? Math.round(sub * g.pct / 100) : coupon ? Math.round(sub * coupon.pct / 100) : 0;
   return { items, amount: sub - disc, coupon: coupon ? coupon.code : (groupOn ? "GROUP" : "") };
 }
 function createPassOrder(b, ev, parent, phone, email) {

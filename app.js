@@ -84,15 +84,19 @@ function hostedBox() {
 
 /* ---------- Pass pricing (events with "passes"; Code.gs repeats this and has the final say) ---------- */
 const offerNow = (e) => (e.offers || []).find((o) => Date.now() <= Date.parse(o.until)) || null;
+const groupNow = (e) => (e.groups || []).find((g) => Date.now() <= Date.parse(g.until)) || null; // group offer running today
+// "Good to know" lines, with today's group offer filled in ({who}, {pct}); lines about it are dropped once no group offer is running
+const knowList = (e) => { const g = groupNow(e); return e.goodToKnow.filter((t) => g || !t.includes("{who}")).map((t) => g ? t.replace("{who}", g.who).replace("{pct}", g.pct) : t.replace(/ If your booking qualifies.*$/, "")); };
 const passPrice = (e, p) => { const o = offerNow(e); return Math.round(p.price * (100 - (o ? o.pct : 0)) / 100); };
 const fromPrice = (e) => Math.min(...e.passes.map((p) => passPrice(e, p)));
 function quote(e, qty, coupon) {
   const off = offerNow(e), lines = []; let sub = 0, full = 0, count = 0;
   e.passes.forEach((p) => { const n = qty[p.id] || 0; if (!n) return; const unit = passPrice(e, p); lines.push({ p, n, unit }); sub += unit * n; full += p.price * n; count += n; });
+  const guests = e.passes.reduce((n, p) => n + p.slots.length * (qty[p.id] || 0), 0); // paying guests; under-5s are free and not counted
   const fam = e.passes.filter((p) => p.family).reduce((n, p) => n + (qty[p.id] || 0), 0);
-  const groupOn = Boolean(e.group && fam >= e.group.family);
+  const g = groupNow(e), groupOn = Boolean(g && (g.family ? fam >= g.family : guests >= g.guests));
   let disc = 0, discLabel = "";
-  if (groupOn) { disc = Math.round(sub * e.group.pct / 100); discLabel = `Group offer (${e.group.family}+ family packages) −${e.group.pct}%`; }
+  if (groupOn) { disc = Math.round(sub * g.pct / 100); discLabel = `Group offer (${g.family ? g.family + "+ family packages" : g.guests + "+ guests"}) −${g.pct}%`; }
   else if (coupon) { disc = Math.round(sub * coupon.pct / 100); discLabel = `Coupon ${coupon.code} −${coupon.pct}%`; }
   return { off, lines, full, sub, disc, discLabel, total: sub - disc, count, groupOn };
 }
@@ -222,7 +226,7 @@ function renderEventPage(e) {
           ${e.included ? `<h2>What's included in your pass</h2><ul class="hl">${e.included.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
           ${e.menu ? `<h2>The Gala menu</h2><dl class="menu">${e.menu.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
             <p style="opacity:.85">Unlimited servings all evening.${e.menuImage ? ` <button class="linkbtn" type="button" data-view="${asset(e.menuImage)}">View the menu card</button>` : ""}</p>` : ""}
-          ${e.goodToKnow ? `<h2>Good to know</h2><ul class="hl one">${e.goodToKnow.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+          ${e.goodToKnow ? `<h2>Good to know</h2><ul class="hl one">${knowList(e).map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
           ${e.award ? `<p><b style="color:#FFD166">★</b> ${esc(e.award)}</p>` : ""}
           <p><a class="morelink" href="${ROOT || "./"}">See all MONACHI events, workshops and private parties →</a></p>
         </div>

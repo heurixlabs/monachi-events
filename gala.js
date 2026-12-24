@@ -264,7 +264,7 @@ function renderGala(e) {
         <div class="reveal">
           <p class="g-kicker">04 · Good to know</p>
           <h2 class="g-h2">Before you come</h2>
-          <ul class="g-know">${e.goodToKnow.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>
+          <ul class="g-know">${knowList(e).map((g) => `<li>${esc(g)}</li>`).join("")}</ul>
         </div>
         <div class="g-host reveal">${hostedBox()}</div>
       </div>
@@ -382,11 +382,12 @@ function bestPasses(e, adults, teens, kids) {
 }
 function offersPanel(e) {
   if (!e || !e.passes || $("#offers")) return;
+  const grp = groupNow(e);
   const now = Date.now(), live = offerNow(e), later = (e.offers || []).filter((o) => Date.parse(o.until) > now && o !== live);
   const left = (until) => { const ms = Date.parse(until) - Date.now(), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5); return d > 0 ? `${d} day${d > 1 ? "s" : ""} ${h} hr left` : `${h} hr left`; };
   const tab = document.createElement("button");
   tab.className = "offers-tab"; tab.type = "button"; tab.dataset.offers = ""; tab.setAttribute("aria-controls", "offers");
-  tab.innerHTML = `<span class="pct">%</span><span>Offers</span><i>${(live ? 1 : 0) + (e.group ? 1 : 0) + 1}</i>`;
+  tab.innerHTML = `<span class="pct">%</span><span>Offers</span><i>${(live ? 1 : 0) + (grp ? 1 : 0) + 1}</i>`;
   const box = document.createElement("aside");
   box.id = "offers"; box.className = "offers"; box.hidden = true; box.setAttribute("aria-label", "Offers and best price");
   box.innerHTML = `
@@ -395,9 +396,9 @@ function offersPanel(e) {
       <p class="of-label">Live now</p>
       ${live ? `<div class="of-card hot"><span class="of-big">${live.pct}%<small>OFF</small></span><div><b>${esc(live.label)}</b><span>On every pass, ${esc(live.note)}. Applied automatically.</span><em class="of-timer">${left(live.until)}</em></div></div>` : ""}
       ${later.map((o) => `<div class="of-card"><span class="of-big sm">${o.pct}%</span><div><b>${esc(o.label)}</b><span>${esc(o.note)}. Book now to get the bigger saving.</span></div></div>`).join("")}
-      ${e.group ? `<div class="of-card"><span class="of-big sm">+${e.group.pct}%</span><div><b>Group offer</b><span>Book ${e.group.family} or more family packages and get an extra ${e.group.pct}% off the whole order. Applied automatically.</span></div></div>` : ""}
+      ${grp ? `<div class="of-card"><span class="of-big sm">${live ? "+" : ""}${grp.pct}%</span><div><b>${grp.guests ? `Come with ${grp.guests}+, get ${grp.pct}% off` : "Group offer"}</b><span>${grp.who} in one booking get ${grp.pct}% off the whole order. Applied automatically.</span></div></div>` : ""}
       <div class="of-card"><span class="of-big sm">FREE</span><div><b>Kids under 5 come free</b><span>No pass needed. Add them to your booking so we can plan seats and food.</span></div></div>
-      <div class="of-card soft"><span class="of-big sm">CODE</span><div><b>Referral or partner code?</b><span>Enter it in the booking form for an extra 5% off, on top of the Early Bird price. If your booking qualifies for the group offer, the 8% applies instead.</span></div></div>
+      <div class="of-card soft"><span class="of-big sm">CODE</span><div><b>Referral or partner code?</b><span>Enter it in the booking form for ${live ? "an extra " : ""}5% off. If your booking qualifies for the group offer, ${grp ? `the ${grp.pct}%` : "that"} applies instead.</span></div></div>
 
       <p class="of-label">Find your lowest price</p>
       <div class="of-finder">
@@ -419,7 +420,7 @@ function offersPanel(e) {
     const save = b.r.full - b.r.total;
     out.innerHTML = `<p class="of-best">Best price for your group</p><ul>${lines}${people.u ? `<li><span>${people.u} under 5</span><small>Free</small></li>` : ""}</ul>
       <div class="of-total"><span>${save > 0 ? `<s>${rupee(b.r.full)}</s>` : ""}<b>${rupee(b.r.total)}</b></span>${save > 0 ? `<em>You save ${rupee(save)}</em>` : ""}</div>
-      ${b.r.groupOn ? `<p class="of-tip">Includes the group offer.</p>` : e.group && (b.q.famkids + b.q.fammixed + b.q.famteens) > 0 ? `<p class="of-tip">Booking with friends? ${e.group.family}+ family packages in one booking get an extra ${e.group.pct}% off.</p>` : ""}
+      ${b.r.groupOn ? `<p class="of-tip">Includes the group offer.</p>` : grp ? `<p class="of-tip">Booking with friends? ${grp.who} in one booking get ${grp.pct}% off.</p>` : ""}
       <button type="button" class="of-go" data-ouse>Book this combination</button>`;
     out._best = b;
   }

@@ -72,7 +72,7 @@ window.MONACHI = {
         ["12:00 AM", "Countdown & fireworks", "Fireworks light up the sky right after the countdown"]
       ],
       // Regular prices (pricing sheet "NYE pricing .pdf", 12 Dec 2026). Change them here AND in apps-script/Code.gs together.
-      // slots: who each pass admits (a = adult 18+, t = teen 10–17, c = child 5–9). family: counts towards the group offer.
+      // slots: who each pass admits (a = adult 18+, t = teen 10–17, c = child 5–9).
       // separate: what the same people cost on single passes (shown as the package saving).
       passes: [
         { id: "famkids", label: "Family of 4 – Kids", admits: "2 adults + 2 children (5–9)", price: 3300, separate: 3800, slots: "aacc", family: true },
@@ -86,7 +86,11 @@ window.MONACHI = {
       offers: [
         { until: "2026-12-25T23:59:59+05:30", pct: 20, label: "Early bird 20% off", note: "until 25 Dec" }
       ],
-      group: { family: 4, pct: 8 },    // 4+ family packages in one booking: extra 8% off the whole order (on top of Early Bird)
+      // Group offers, by date (the first one not yet ended applies; keep in step with apps-script/Code.gs).
+      groups: [
+        { until: "2026-12-25T23:59:59+05:30", family: 4, pct: 8, who: "4 or more family packages" },   // on top of Early Bird
+        { until: "2026-12-31T10:00:00+05:30", guests: 10, pct: 10, who: "10 or more guests (aged 5+)" } // any passes; under-5s not counted; on regular prices
+      ],
       opens: "2026-12-14T00:00:00+05:30",  // booking opens 14 Dec, 12:00 AM: until then every Book button is inactive
       closes: "2026-12-31T10:00:00+05:30", // bookings close 31 Dec, 10:00 AM
       included: [
@@ -102,8 +106,8 @@ window.MONACHI = {
         "Kids under 5 come free. Add them to your booking so we can plan seats and food.",
         "Parents stay with their children throughout the evening.",
         "Carry Aadhaar or any valid Government of India ID: for the lead guest, and for every child to confirm their age.",
-        "Booking 4 or more family packages? You get an extra 8% off the whole order.",
-        "Have a referral or partner code? It takes an extra 5% off, on top of the Early Bird price. If your booking qualifies for the group offer, the 8% applies instead.",
+        "Coming as a group? {who} in one booking get {pct}% off the whole order.",
+        "Have a referral or partner code? It takes 5% off. If your booking qualifies for the group offer, the {pct}% applies instead.",
         "Bookings close on 31 December 2026 at 10:00 AM."
       ],
       // Shown in the booking form (guest must tick to agree) and on terms.html. Counter charges are fixed and paid at the venue.
