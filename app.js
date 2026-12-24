@@ -85,8 +85,9 @@ function hostedBox() {
 /* ---------- Pass pricing (events with "passes"; Code.gs repeats this and has the final say) ---------- */
 const offerNow = (e) => (e.offers || []).find((o) => Date.now() <= Date.parse(o.until)) || null;
 const groupNow = (e) => (e.groups || []).find((g) => Date.now() <= Date.parse(g.until)) || null; // group offer running today
-// "Good to know" lines, with today's group offer filled in ({who}, {pct}); lines about it are dropped once no group offer is running
-const knowList = (e) => { const g = groupNow(e); return e.goodToKnow.filter((t) => g || !t.includes("{who}")).map((t) => g ? t.replace("{who}", g.who).replace("{pct}", g.pct) : t.replace(/ If your booking qualifies.*$/, "")); };
+// Wording that depends on today's offers. "Good to know": {group}, {code} and {pct} are filled in; group wording is dropped once no group offer is running
+const codeOff = (e) => offerNow(e) ? "an extra 5% off, on top of the Early Bird price" : "5% off";
+const knowList = (e) => { const g = groupNow(e); return e.goodToKnow.filter((t) => g || t !== "{group}").map((t) => (g ? t.replace("{group}", g.know).replace("{pct}", g.pct) : t.replace(/ If your booking qualifies.*$/, "")).replace("{code}", codeOff(e))); };
 const passPrice = (e, p) => { const o = offerNow(e); return Math.round(p.price * (100 - (o ? o.pct : 0)) / 100); };
 const fromPrice = (e) => Math.min(...e.passes.map((p) => passPrice(e, p)));
 function quote(e, qty, coupon) {

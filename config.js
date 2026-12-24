@@ -88,8 +88,14 @@ window.MONACHI = {
       ],
       // Group offers, by date (the first one not yet ended applies; keep in step with apps-script/Code.gs).
       groups: [
-        { until: "2026-12-25T23:59:59+05:30", family: 4, pct: 8, who: "4 or more family packages" },   // on top of Early Bird
-        { until: "2026-12-31T10:00:00+05:30", guests: 10, pct: 10, who: "10 or more guests (aged 5+)" } // any passes; under-5s not counted; on regular prices
+        { until: "2026-12-25T23:59:59+05:30", family: 4, pct: 8, title: "Group offer", // on top of Early Bird
+          know: "Booking 4 or more family packages? You get an extra 8% off the whole order.",
+          card: "Book 4 or more family packages and get an extra 8% off the whole order.",
+          tip: "4+ family packages in one booking get an extra 8% off." },
+        { until: "2026-12-31T10:00:00+05:30", guests: 10, pct: 10, title: "Come with 10+, get 10% off", // any passes; under-5s not counted; on regular prices
+          know: "Coming as a group? 10 or more guests (aged 5+) in one booking get 10% off the whole order.",
+          card: "10 or more guests (aged 5+) in one booking get 10% off the whole order.",
+          tip: "10 or more guests (aged 5+) in one booking get 10% off." }
       ],
       opens: "2026-12-14T00:00:00+05:30",  // booking opens 14 Dec, 12:00 AM: until then every Book button is inactive
       closes: "2026-12-31T10:00:00+05:30", // bookings close 31 Dec, 10:00 AM
@@ -106,8 +112,8 @@ window.MONACHI = {
         "Kids under 5 come free. Add them to your booking so we can plan seats and food.",
         "Parents stay with their children throughout the evening.",
         "Carry Aadhaar or any valid Government of India ID: for the lead guest, and for every child to confirm their age.",
-        "Coming as a group? {who} in one booking get {pct}% off the whole order.",
-        "Have a referral or partner code? It takes 5% off. If your booking qualifies for the group offer, the {pct}% applies instead.",
+        "{group}",
+        "Have a referral or partner code? It takes {code}. If your booking qualifies for the group offer, the {pct}% applies instead.",
         "Bookings close on 31 December 2026 at 10:00 AM."
       ],
       // Shown in the booking form (guest must tick to agree) and on terms.html. Counter charges are fixed and paid at the venue.
