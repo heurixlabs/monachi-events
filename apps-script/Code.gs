@@ -24,7 +24,7 @@ const EVENTS = {
   "nye-2027": {
     code: "NY", title: "The Golden Midnight Gala 2027", open: true,
     theme: "gala", page: "new-year/", dress: "Shimmer Gold & Black", map: "https://maps.google.com/?q=Aura+Sky+Lounge+Haridwar",
-    date: "Thursday, 31 December 2026", short: "Thu 31 Dec 2026", time: "9:00 PM – 12:00 AM",
+    date: "Thursday, 31 December 2026", short: "Thu 31 Dec 2026", time: "7:00 PM – 12:00 AM",
     venue: "Aura Sky Lounge, Ranipur More (Opp. Prem Nagar Ashram), Haridwar",
     opens: "2026-12-14T00:00:00+05:30",  // no orders before 14 Dec, 12:00 AM
     closes: "2026-12-31T10:00:00+05:30", // bookings close 31 Dec, 10:00 AM
@@ -602,7 +602,7 @@ function resendSD3RPF() { resendPass("MON-NY-SD3RPF"); }
 // Every PAID Gala booking gets one reminder with the pass attached. Bookings paid after the start
 // already get the pass email, which counts as their reminder. Sent ones are kept in script
 // properties (REM_<code>) and noted in the sheet's "Pass emailed" column, so nobody gets it twice.
-const GALA_REMINDER = { event: "nye-2027", start: "2026-12-28T09:00:00+05:30", stop: "2026-12-31T21:00:00+05:30" };
+const GALA_REMINDER = { event: "nye-2027", start: "2026-12-28T09:00:00+05:30", stop: "2026-12-31T19:00:00+05:30" };
 function galaDaysLeft() {
   const today = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
   return Math.round((Date.parse("2026-12-31T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);

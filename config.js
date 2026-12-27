@@ -45,11 +45,11 @@ window.MONACHI = {
       id: "nye-2027", slug: "new-year", code: "NY", status: "open", theme: "newyear",
       title: "The Golden Midnight Gala 2027", kicker: "New Year's Eve · family party",
       lede: "You're warmly invited to end 2026 with us and welcome 2027 together: a festive feast, a non-stop DJ, Tambola with cash prizes, surprise games, and fireworks right after the midnight countdown.",
-      date: "Thursday, 31 December 2026", short: "Thu 31 Dec 2026", time: "9:00 PM – 12:00 AM",
-      start: "2026-12-31T21:00:00+05:30", end: "2027-01-01T00:00:00+05:30",
+      date: "Thursday, 31 December 2026", short: "Thu 31 Dec 2026", time: "7:00 PM – 12:00 AM",
+      start: "2026-12-31T19:00:00+05:30", end: "2027-01-01T00:00:00+05:30",
       venue: "Aura Sky Lounge, Ranipur More (Opp. Prem Nagar Ashram)", city: "Haridwar", passVenue: "Aura Sky Lounge, Haridwar",
       mapUrl: "https://www.google.com/maps/search/?api=1&query=Aura+Sky+Lounge+Haridwar",
-      poster: "assets/flyers/nye-gala.jpg", teaser: "assets/video/nye-gala-teaser.mp4", teaserPoster: "assets/video/nye-gala-teaser.jpg", menuImage: "assets/flyers/nye-gala-menu.jpg",
+      poster: "assets/flyers/nye-gala.jpg?v=27dec", teaser: "assets/video/nye-gala-teaser.mp4?v=27dec", teaserPoster: "assets/video/nye-gala-teaser.jpg", menuImage: "assets/flyers/nye-gala-menu.jpg",
       dress: "Shimmer Gold & Black",
       // Immersive event page (gala.js). No prices on the page itself: prices show only in the booking form and the Offers panel.
       layout: "gala",
@@ -65,8 +65,8 @@ window.MONACHI = {
         { id: "photo", img: "assets/gala/carpet.jpg", word: "Smile.", line: "Selfies & family portraits", tag: "Selfie & photo corner", title: "Selfie & family photo corner", text: "A glittering photo corner made for selfies and family portraits. Capture your happiest moments of the night and take the first memories of 2027 home with you." }
       ],
       flow: [
-        ["9:00 PM", "Doors open", "A welcome mocktail as you arrive"],
-        ["Then", "Feast & DJ", "The feast opens, the non-stop DJ starts, the bonfire is lit"],
+        ["7:00 PM onwards", "Doors open", "Come early: a welcome mocktail as you arrive"],
+        ["From 7 PM", "Feast & DJ", "The feast opens, the non-stop DJ starts, the bonfire is lit"],
         ["All evening", "Tambola & games", "Tambola for cash prizes, free games with assured prizes and the kids' corner"],
         ["Before midnight", "Wishes & photos", "The manifestation ritual and family photos"],
         ["12:00 AM", "Countdown & fireworks", "Fireworks light up the sky right after the countdown"]
