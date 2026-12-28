@@ -335,7 +335,7 @@ function updateTotal() {
     const rows = q.lines.map((l) => `<div><span>${l.n} × ${esc(l.p.label)} @ ${rupee(l.unit)}</span><span>${rupee(l.n * l.unit)}</span></div>`);
     if (q.off && q.full > q.sub) rows.push(`<div class="save"><span>${esc(q.off.label)} already applied</span><span>you save ${rupee(q.full - q.sub)}</span></div>`);
     if (q.disc) rows.push(`<div class="save"><span>${esc(q.discLabel)}</span><span>−${rupee(q.disc)}</span></div>`);
-    if (q.groupOn && coupon) rows.push(`<div><span>Coupon not used: the group offer is already applied (one offer per booking)</span><span></span></div>`);
+    if (q.groupOn && coupon) rows.push(`<div><span>Code ${esc(coupon.code)} noted: your ${groupNow(ev).pct}% group offer is already applied (one offer per booking)</span><span></span></div>`);
     $("#breakdown").innerHTML = rows.join("");
     return;
   }
@@ -365,7 +365,7 @@ function validate() {
     if (ev.entryRules) { const agreed = $("#rules-ok").checked; $("#rules-err").textContent = agreed ? "" : "Please tick to agree to the entry rules."; if (!agreed) ok = false; }
     if (!ok) { const bad = document.querySelector('#form [aria-invalid="true"]'); if (bad) bad.focus(); else $("#pass-box").scrollIntoView({ block: "center" }); return null; }
     const passes = {}; ev.passes.forEach((p) => { if (qty[p.id]) passes[p.id] = qty[p.id]; });
-    return { eventId: ev.id, ev, parent, phone, email, passes, under5: qty.under5 || 0, coupon: coupon && !q.groupOn ? coupon.code : "", q, notes: $("#notes").value.trim(), leadAge, guests: g.guests };
+    return { eventId: ev.id, ev, parent, phone, email, passes, under5: qty.under5 || 0, coupon: q.groupOn ? $("#coupon").value.trim().toUpperCase() : coupon ? coupon.code : "", q, notes: $("#notes").value.trim(), leadAge, guests: g.guests };
   }
   let kidsBad = false;
   const kids = [...$("#kids").children].map((r) => {
@@ -615,7 +615,7 @@ $("#coupon-apply").addEventListener("click", async () => {
   try {
     const r = await api("coupon", { eventId: ev.id, code });
     coupon = { code: r.code, pct: r.pct }; m.className = "msg ok";
-    m.textContent = quote(ev, qty, coupon).groupOn ? `${r.code} is valid, but your group offer is already better value. Only one offer per booking.` : `${r.code} applied: ${r.pct}% off.`;
+    m.textContent = quote(ev, qty, coupon).groupOn ? `${r.code} noted. Your booking already gets ${groupNow(ev).pct}% off with the group offer. Only one offer per booking.` : `${r.code} applied: ${r.pct}% off.`;
   } catch (err) { m.className = "msg err"; m.textContent = err.message || "That code isn't valid."; }
   updateTotal();
 });

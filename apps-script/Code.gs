@@ -46,7 +46,8 @@ const EVENTS = {
       { until: "2026-12-31T10:00:00+05:30", guests: 10, pct: 10 } // 10+ paying guests, any passes (under-5s not counted): 10% off, regular prices
     ],
     // Coupons stay here only, never on the website. 5% extra, on top of the Early Bird price. One coupon per booking.
-    // Never with the group offer: if a booking qualifies for the group offer, that applies instead.
+    // Never adds to the group offer: a qualifying booking gets the group offer only (10% total). The code is still recorded
+    // as "GROUP + CODE" so the partner gets the credit; it does not use up one of the code's 5 bookings.
     coupons: {
       GALA5REF: { pct: 5, until: "2026-12-31T10:00:00+05:30" }, // referral code: guests referred by partners and families
       // Partner referral codes (28 Dec 2026): flat 10% off, first 5 paid bookings per code.
@@ -148,7 +149,8 @@ function quotePasses(ev, passes, couponCode) {
   const g = groupNow(ev), groupOn = Boolean(g && (g.family ? family >= g.family : guests >= g.guests));
   const coupon = groupOn ? null : couponFor(ev, couponCode);
   const disc = groupOn ? Math.round(sub * g.pct / 100) : coupon ? Math.round(sub * coupon.pct / 100) : 0;
-  return { items, amount: sub - disc, coupon: coupon ? coupon.code : (groupOn ? "GROUP" : "") };
+  const typed = String(couponCode || "").toUpperCase().trim(), credit = groupOn && ev.coupons && Object.prototype.hasOwnProperty.call(ev.coupons, typed) ? " + " + typed : "";
+  return { items, amount: sub - disc, coupon: coupon ? coupon.code : (groupOn ? "GROUP" + credit : "") };
 }
 function createPassOrder(b, ev, parent, phone, email) {
   const q = quotePasses(ev, b.passes, b.coupon), under5 = Math.max(0, Math.min(10, parseInt(b.under5, 10) || 0));
@@ -404,7 +406,7 @@ function syncReport() {
   const paid = bk.filter((r) => r[c("Status")] === "Paid");
   const byEvent = {};
   paid.forEach((r) => { const e = r[c("Event")] || "Other"; const o = byEvent[e] = byEvent[e] || [0, 0, 0]; o[0]++; o[1] += Number(r[c("No. of children")]) || 0; o[2] += Number(r[c("Amount (₹)")]) || 0; });
-  const byCoupon = {}; paid.forEach((r) => { const k = String(r[c("Coupon")] || "").trim(); if (k) byCoupon[k] = (byCoupon[k] || 0) + 1; });
+  const byCoupon = {}; paid.forEach((r) => { const k = String(r[c("Coupon")] || "").trim().replace(/^GROUP \+ /, ""); if (k) byCoupon[k] = (byCoupon[k] || 0) + 1; });
 
   const out = [], fmt = [];
   const sec = (t) => { out.push(["", "", "", ""]); out.push([t, "", "", ""]); fmt.push(["sec", out.length]); };
@@ -434,7 +436,7 @@ function syncReport() {
 
   sec("PARTNER SHOPS (poster QR scans)");
   hdr(["Shop code", "Scans since 16 Dec", "Last 7 days", "Paid bookings with this code"]);
-  shops.sort((a, b) => b.count - a.count).forEach((h) => { const code = h.path.replace("shop-scan-", ""); row([code, h.count, wkCount[h.path] || 0, byCoupon[code] || 0]); });
+  shops.sort((a, b) => b.count - a.count).forEach((h) => { const code = h.path.replace("shop-scan-", ""); row([code, h.count, wkCount[h.path] || 0, byCoupon[code] || byCoupon[code + "GALA10"] || 0]); });
   if (!shops.length) row(["No shop scans yet"]);
 
   sec("PAGES VISITED");
