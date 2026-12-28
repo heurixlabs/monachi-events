@@ -82,6 +82,75 @@ function drawPass(canvas, p) {
   ["#E0306A", "#F39200", "#00A0AA", "#6A3FA0", "#1D2240"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * W / 5, H - 16, W / 5 + 1, 16); });
 }
 
+// The Golden Midnight Gala: one black & gold pass per booking (1080 px wide), same look as the emailed ticket.
+// p: { event, parent, code, passes, guests: [{ name, age, lead }], banner: loaded <img> or null }
+function drawGalaPass(canvas, p) {
+  const G = "#E3C27F", G2 = "#B8924A", IV = "#F7EEDD", SOFT = "#B3AA99", BG = "#0B0A0F", CARD = "#17141D";
+  const SERIF = '"Cinzel", Georgia, serif', SANS = '"Jost", "Poppins", system-ui, sans-serif';
+  const guests = p.guests.length ? p.guests : [{ name: p.parent, age: "", lead: true }];
+  const cols = guests.length > 5 ? 2 : 1, rows = Math.ceil(guests.length / cols), rowH = 50;
+  const W = 1080, H = 1418 + rows * rowH; canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d"), M = window.MONACHI || {};
+  const center = (t, y, size, weight, fam, color, maxW) => { ctx.fillStyle = color; fitFont(ctx, t, maxW || 940, size, weight, fam); ctx.textAlign = "center"; ctx.fillText(t, W / 2, y); };
+  const label = (t, x, y) => { ctx.fillStyle = G2; ctx.font = `600 22px ${SANS}`; spaced(ctx, t, x, y, 4); };
+  const value = (t, x, y, maxW, color) => { ctx.fillStyle = color || IV; fitFont(ctx, t || "", maxW, 31, 500, SANS); ctx.textAlign = "left"; ctx.fillText(t || "", x, y); };
+  ctx.textBaseline = "alphabetic"; ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+
+  if (p.banner) ctx.drawImage(p.banner, 0, 0, W, W * p.banner.naturalHeight / p.banner.naturalWidth);
+  const fade = ctx.createLinearGradient(0, 120, 0, 280); fade.addColorStop(0, "rgba(11,10,15,0)"); fade.addColorStop(.6, "rgba(11,10,15,.82)"); fade.addColorStop(1, BG);
+  ctx.fillStyle = fade; ctx.fillRect(0, 120, W, 160);
+  ctx.fillStyle = G; ctx.font = `600 24px ${SANS}`; spaced(ctx, "MONACHI PRESENTS", W / 2, 236, 9, "center");
+  center("THE GOLDEN", 312, 74, 700, SERIF, G); center("MIDNIGHT GALA", 392, 74, 700, SERIF, G);
+  ctx.fillStyle = IV; ctx.font = `500 24px ${SANS}`; spaced(ctx, "2027 · NEW YEAR'S EVE · ENTRY PASS", W / 2, 442, 5, "center");
+  ctx.strokeStyle = G2; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(240, 474); ctx.lineTo(840, 474); ctx.stroke();
+
+  // Stub: QR, booking code, passes, paid
+  ctx.fillStyle = CARD; rr(ctx, 60, 512, 960, 370, 20); ctx.fill(); ctx.strokeStyle = G2; ctx.lineWidth = 2.5; ctx.stroke();
+  const qs = 270, qx = 110, qy = 562;
+  ctx.fillStyle = "#FFFFFF"; ctx.fillRect(qx - 18, qy - 18, qs + 36, qs + 36); ctx.strokeStyle = G; ctx.lineWidth = 4; ctx.strokeRect(qx - 18, qy - 18, qs + 36, qs + 36);
+  if (window.qrcode) {
+    const q = qrcode(0, "M"); q.addData("MONACHI GALA " + p.code); q.make();
+    const n = q.getModuleCount(), m = Math.floor(qs / n), o = (qs - m * n) / 2; ctx.fillStyle = "#000";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) ctx.fillRect(Math.round(qx + o + c * m), Math.round(qy + o + r * m), m, m);
+  }
+  const tx = 446, tw = 530;
+  label("BOOKING CODE", tx, 576); ctx.fillStyle = G; fitFont(ctx, p.code, tw, 52, 700, SERIF); ctx.textAlign = "left"; ctx.fillText(p.code, tx, 634);
+  label("PASSES", tx, 690);
+  ctx.fillStyle = IV; let size = 34, lines; // wrap the pass list to at most 2 lines
+  do {
+    ctx.font = `500 ${size}px ${SANS}`; lines = [""];
+    p.passes.split(", ").forEach((w, i, a) => { const t = w + (i < a.length - 1 ? "," : ""), cur = lines[lines.length - 1], next = cur ? cur + " " + t : t; if (cur && ctx.measureText(next).width > tw) lines.push(t); else lines[lines.length - 1] = next; });
+    size -= 2;
+  } while ((lines.length > 2 || lines.some((l) => ctx.measureText(l).width > tw)) && size > 16);
+  ctx.textAlign = "left"; lines.forEach((l, i) => ctx.fillText(l, tx, 734 + i * 40));
+  ctx.strokeStyle = G; ctx.lineWidth = 2.5; rr(ctx, tx, 798, 164, 52, 8); ctx.stroke();
+  ctx.fillStyle = G; ctx.font = `600 28px ${SANS}`; ctx.textAlign = "center"; ctx.fillText("✓ PAID", tx + 82, 834);
+
+  // Guests
+  let y = 946; label(guests.length > 1 ? `GUESTS (${guests.length})` : "GUEST", 72, y); y += 50;
+  const colW = 936 / cols, names = guests.map((g) => `${g.name}${g.age !== "" && g.age != null ? "  ·  " + g.age : ""}${g.lead ? "  (lead)" : ""}`);
+  let gs = 36; do { ctx.font = `400 ${gs}px ${SANS}`; gs -= 2; } while (names.some((t) => ctx.measureText(t).width > colW - 24) && gs > 18); // one size for every name
+  ctx.fillStyle = IV; ctx.textAlign = "left"; names.forEach((t, i) => ctx.fillText(t, 72 + Math.floor(i / rows) * colW, y + (i % rows) * rowH, colW - 24));
+  y = H - 380;
+  ctx.strokeStyle = "rgba(184,146,74,.45)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(72, y - 48); ctx.lineTo(1008, y - 48); ctx.stroke();
+  label("DATE", 72, y); value(p.event.short || p.event.date, 72, y + 44, 280);
+  label("TIME", 372, y); value(p.event.time, 372, y + 44, 310);
+  label("DRESS CODE", 706, y); value(p.event.dress, 706, y + 44, 302, G);
+  label("VENUE", 72, y + 104); value([p.event.venue, p.event.city].filter(Boolean).join(", "), 72, y + 148, 936);
+  center("Lead guest: bring a photo ID (Aadhaar). Ages are checked at the entry.", y + 212, 27, 400, SANS, SOFT);
+  center("See you on the 31st!", y + 280, 52, "italic 600", '"Cormorant Garamond", Georgia, serif', G);
+  const wa = String(M.WHATSAPP || "");
+  center(`WhatsApp +91 ${wa.slice(2, 7)} ${wa.slice(7)}   ·   Instagram @${M.INSTAGRAM || ""}`, y + 334, 25, 400, SANS, SOFT);
+  ctx.strokeStyle = G2; ctx.lineWidth = 6; ctx.strokeRect(3, 3, W - 6, H - 6);
+}
+// "Lead: Name (36); Name (34, pass)" → [{ name, age, lead }]
+function parseGuests(text) {
+  return String(text || "").split(";").map((s) => s.trim()).filter(Boolean).map((s) => {
+    const lead = /^Lead:\s*/.test(s), m = s.replace(/^Lead:\s*/, "").match(/^(.*?)\s*\((\d{1,2})[^)]*\)$/);
+    return { name: m ? m[1] : s.replace(/^Lead:\s*/, ""), age: m ? Number(m[2]) : "", lead };
+  });
+}
+
 // Illustrated art (SVG) for cards that have no photo yet.
 function eventArt(theme) {
   const sky = (a, b) => `<defs><linearGradient id="g-${theme}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="320" height="200" fill="url(#g-${theme})"/>`;

@@ -416,7 +416,7 @@ async function payOnline(b) {
       prefill: { name: b.parent, email: b.email, contact: "+91" + b.phone },
       notes: { booking: order.code }, theme: { color: "#1D2240" },
       handler: async (r) => {
-        msg.className = "msg"; msg.textContent = "Payment received. Preparing your Party Pass…";
+        msg.className = "msg"; msg.textContent = `Payment received. Preparing your ${passWord(b.ev)}…`;
         try {
           const res = await api("verify", { code: order.code, razorpay_order_id: r.razorpay_order_id, razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature });
           showPasses(res.booking, true);
@@ -441,29 +441,41 @@ let lastPasses = null;
 async function showPasses(bk, fresh) {
   const ev = evById(bk.eventId) || { title: bk.eventTitle, date: bk.date, short: bk.date, time: bk.time, venue: bk.venue, theme: "monachi" };
   try { await document.fonts.load('700 60px "Fredoka"'); await document.fonts.load('600 30px "Poppins"'); } catch (_) {}
-  const canvases = bk.kids.map((k, i) => { const c = document.createElement("canvas"); drawPass(c, { event: ev, child: k.name, age: k.age, admits: k.admits, of: k.admits ? `Pass ${i + 1} of ${bk.kids.length}` : "", parent: bk.parent, code: bk.code, passId: `${bk.code}-${i + 1}`, paid: true }); return c; });
+  const gala = ev.layout === "gala";
+  if (gala) { try { await Promise.all(['700 70px "Cinzel"', '400 30px "Jost"', '500 30px "Jost"', '600 30px "Jost"', 'italic 600 50px "Cormorant Garamond"'].map((f) => document.fonts.load(f))); } catch (_) {} }
+  const canvases = gala ? [await galaPassCanvas(bk, ev)] : bk.kids.map((k, i) => { const c = document.createElement("canvas"); drawPass(c, { event: ev, child: k.name, age: k.age, admits: k.admits, of: k.admits ? `Pass ${i + 1} of ${bk.kids.length}` : "", parent: bk.parent, code: bk.code, passId: `${bk.code}-${i + 1}`, paid: true }); return c; });
   lastPasses = { bk, ev, canvases };
   $("#passes").innerHTML = "";
-  canvases.forEach((c, i) => { const img = new Image(); img.src = c.toDataURL("image/png"); img.alt = `${bk.kids[i].admits ? "Entry pass" : "Party Pass for"} ${bk.kids[i].name}`; $("#passes").appendChild(img); });
+  canvases.forEach((c, i) => { const img = new Image(); img.src = c.toDataURL("image/png"); img.alt = gala ? `Gala entry pass, booking ${bk.code}` : `${bk.kids[i].admits ? "Entry pass" : "Party Pass for"} ${bk.kids[i].name}`; $("#passes").appendChild(img); });
+  $("#paid h3").textContent = `You're booked! Here's your ${passWord(ev)}`;
   $("#paid-note").textContent = `Booking ${bk.code} · ${rupee(bk.amount)} paid.${bk.email ? ` A copy has been emailed to ${bk.email}.` : ""} Show the pass at the entry.`;
   $("#form").hidden = true; $("#manual").hidden = true; $("#paid").hidden = false; $("#form-msg").textContent = "";
   try { localStorage.setItem("monachi-last", JSON.stringify({ code: bk.code, phone: bk.phone })); } catch (_) {}
   if (fresh) $("#paid").scrollIntoView({ block: "start" });
 }
+const passWord = (ev) => (ev.layout === "gala" ? "Gala entry pass" : "Party Pass");
+// The Gala has its own pass: one per booking, listing every guest.
+async function galaPassCanvas(bk, ev) {
+  const banner = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = ROOT + "assets/pass/nye-fireworks.jpg"; });
+  const n = {}; bk.kids.forEach((k) => (n[k.name] = (n[k.name] || 0) + 1));
+  const c = document.createElement("canvas");
+  drawGalaPass(c, { event: ev, parent: bk.parent, code: bk.code, passes: Object.keys(n).map((k) => `${n[k]} × ${k}`).join(", "), guests: parseGuests(bk.guestList), banner });
+  return c;
+}
 function passPdf() {
-  const { jsPDF } = window.jspdf, { bk, canvases } = lastPasses;
-  const pdf = new jsPDF({ unit: "px", format: [1080, 1350], hotfixes: ["px_scaling"] });
-  canvases.forEach((c, i) => { if (i) pdf.addPage([1080, 1350]); pdf.addImage(c.toDataURL("image/jpeg", .92), "JPEG", 0, 0, 1080, 1350); });
-  return { pdf, name: `MONACHI-${bk.code}-Party-Pass.pdf` };
+  const { jsPDF } = window.jspdf, { bk, ev, canvases } = lastPasses, size = (c) => [c.width, c.height];
+  const pdf = new jsPDF({ unit: "px", format: size(canvases[0]), hotfixes: ["px_scaling"] });
+  canvases.forEach((c, i) => { if (i) pdf.addPage(size(c)); pdf.addImage(c.toDataURL("image/jpeg", .92), "JPEG", 0, 0, c.width, c.height); });
+  return { pdf, name: ev.layout === "gala" ? `MONACHI-Gala-Pass-${bk.code}.pdf` : `MONACHI-${bk.code}-Party-Pass.pdf` };
 }
 $("#dl-pdf").addEventListener("click", () => { if (!lastPasses) return; const { pdf, name } = passPdf(); pdf.save(name); });
 $("#share-wa").addEventListener("click", async () => {
   if (!lastPasses) return;
   const { bk, ev } = lastPasses, { pdf, name } = passPdf();
-  const text = `Our MONACHI Party Pass for ${ev.title} (${ev.date}, ${ev.time}). Booking ${bk.code}.`;
+  const text = `Our MONACHI ${passWord(ev)} for ${ev.title} (${ev.date}, ${ev.time}). Booking ${bk.code}.`;
   const file = new File([pdf.output("blob")], name, { type: "application/pdf" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], text, title: "MONACHI Party Pass" }); return; } catch (err) { if (err.name === "AbortError") return; }
+    try { await navigator.share({ files: [file], text, title: `MONACHI ${passWord(ev)}` }); return; } catch (err) { if (err.name === "AbortError") return; }
   }
   pdf.save(name);
   window.open(waLink(text + " The pass PDF is attached.", ""), "_blank", "noopener");

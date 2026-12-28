@@ -342,7 +342,7 @@ function readRow(row) {
 }
 function publicBooking(rec) {
   const ev = EVENTS[rec.eventId] || {};
-  return { code: rec.code, eventId: rec.eventId, eventTitle: rec.event, date: ev.date, time: ev.time, venue: ev.venue, parent: rec.parent, phone: rec.phone, email: rec.email, kids: rec.kids, amount: rec.amount, status: rec.status };
+  return { code: rec.code, eventId: rec.eventId, eventTitle: rec.event, date: ev.date, time: ev.time, venue: ev.venue, parent: rec.parent, phone: rec.phone, email: rec.email, kids: rec.kids, amount: rec.amount, status: rec.status, guestList: rec.guestList };
 }
 function newCode(prefix) { const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = ""; for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)]; return `MON-${prefix}-${s}`; }
 function prop(k) { return PropertiesService.getScriptProperties().getProperty(k) || ""; }
