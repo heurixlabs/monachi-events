@@ -48,9 +48,12 @@ const EVENTS = {
     // Coupons stay here only, never on the website. 5% extra, on top of the Early Bird price. One coupon per booking.
     // Never with the group offer: if a booking qualifies for the group offer, that applies instead.
     coupons: {
-      GALA5REF: { pct: 5, until: "2026-12-31T10:00:00+05:30" } // referral code: guests referred by partners and families
-      // Partner thank-you codes: one booking each. Add one line per partner, e.g.
-      // "PARTNER5-NAME": { pct: 5, limit: 1, until: "2026-12-31T10:00:00+05:30" },
+      GALA5REF: { pct: 5, until: "2026-12-31T10:00:00+05:30" }, // referral code: guests referred by partners and families
+      // Partner referral codes (28 Dec 2026): flat 10% off, first 5 paid bookings per code.
+      NIMTGALA10:    { pct: 10, limit: 5, partner: "NIMT Haridwar", until: "2026-12-31T10:00:00+05:30" },
+      ELEVATEGALA10: { pct: 10, limit: 5, partner: "Elevate Yoga", until: "2026-12-31T10:00:00+05:30" },
+      DMAKEUPGALA10: { pct: 10, limit: 5, partner: "D Makeup Studio", until: "2026-12-31T10:00:00+05:30" },
+      KAVITAGALA10:  { pct: 10, limit: 5, partner: "Kavita Kumar Yoga After 50", until: "2026-12-31T10:00:00+05:30" }
     }
   }
 };
