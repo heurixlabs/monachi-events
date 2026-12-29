@@ -76,6 +76,7 @@ function doPost(e) {
     if (body.event && body.payload) return json(handleWebhook(body));
     switch (body.action) {
       case "createOrder": return json(createOrder(body));
+      case "quick": return json(quickStatus(body));
       case "coupon": return json(checkCoupon(body));
       case "verify": return json(verifyPayment(body));
       case "lookup": return json(lookup(body));
@@ -90,8 +91,17 @@ function doPost(e) {
 }
 
 /* ---------- Booking + payment ---------- */
+// Quick pay links (pay/): same prices and group offer, with their own optional closing time in the Script property QUICK_CLOSES.
+function quickEvent(ev) {
+  const closes = prop("QUICK_CLOSES"); if (!ev || !closes || isNaN(Date.parse(closes))) return ev;
+  return Object.assign({}, ev, { closes, groups: (ev.groups || []).map((g) => (g.until === ev.closes ? Object.assign({}, g, { until: closes }) : g)) });
+}
+function quickStatus(b) {
+  const ev = quickEvent(EVENTS[b.eventId]);
+  return { ok: true, open: Boolean(ev && ev.open && !(ev.closes && Date.now() > Date.parse(ev.closes))) };
+}
 function createOrder(b) {
-  const ev = EVENTS[b.eventId];
+  const ev = b.quick === true ? quickEvent(EVENTS[b.eventId]) : EVENTS[b.eventId];
   if (!ev || !ev.open || (ev.closes && Date.now() > Date.parse(ev.closes))) throw new Error("This event isn't taking bookings right now.");
   if (ev.opens && Date.now() < Date.parse(ev.opens)) throw new Error("Booking for this event opens on " + Utilities.formatDate(new Date(ev.opens), "Asia/Kolkata", "d MMMM yyyy") + ".");
   const parent = clean(b.parent, 80), phone = cleanPhone(b.phone), email = clean(b.email, 120).toLowerCase();

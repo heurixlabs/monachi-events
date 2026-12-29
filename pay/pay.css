@@ -1,0 +1,46 @@
+/* Quick pay page: choose passes, pay, get the ticket. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0B0A0F;--line:#2C2733;--gold:#E8C66A;--pale:#FFF1C1;--ink:#F7EEDD;--soft:#B9AF9C;--err:#FFB4A2}
+[hidden]{display:none!important}
+html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%}
+body{color:var(--ink);font:400 17px/1.4 Jost,system-ui,sans-serif;max-width:480px;min-height:100dvh;margin:0 auto;padding:26px 20px calc(118px + env(safe-area-inset-bottom))}
+header{text-align:center;margin-bottom:22px}
+header img{width:168px;height:auto}
+h1{font:700 23px/1.2 Cinzel,Georgia,serif;color:var(--gold);margin-top:16px}
+header p{color:var(--soft);margin-top:4px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--pale);outline-offset:3px}
+#list{list-style:none;border-top:1px solid var(--line)}
+#list li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.n{flex:1;min-width:0}.n b{display:block;font-weight:600;font-size:20px;line-height:1.2}.n small{font-size:15px;color:var(--soft)}
+.p{font-variant-numeric:tabular-nums;font-size:18px;color:var(--pale)}
+.s{display:flex;align-items:center}
+.s button{width:44px;height:44px;border-radius:50%;border:1px solid #6B5A33;background:none;color:var(--gold);font-size:24px;line-height:1}
+.s button:disabled{opacity:.35;cursor:default}
+.s output{width:34px;text-align:center;font-weight:600;font-size:19px;font-variant-numeric:tabular-nums}
+.on b,.on output{color:var(--gold)}
+.hint{color:var(--soft);font-size:15px;text-align:center;margin-top:14px}
+#adult{margin-bottom:18px;text-align:center}
+#adult div{display:flex;gap:10px;margin-top:10px}
+.alt{flex:1;min-height:48px;padding:0 10px;border:1px solid #6B5A33;border-radius:12px;background:none;color:var(--gold);font-weight:500;display:grid;place-items:center;text-decoration:none}
+.main{white-space:nowrap;flex-shrink:0;min-height:54px;padding:0 26px;border:0;border-radius:14px;background:var(--gold);color:#1B1406;font-weight:600;font-size:19px}
+.main:disabled{background:#3A3440;color:#A79D8C;cursor:default}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#141118;border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+#bar>div{max-width:440px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
+#total{display:block;font-size:26px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
+#save{display:block;color:var(--gold);font-size:14px;line-height:1.25}
+form label{display:block;margin-top:14px;color:var(--soft);font-size:15px}
+form input{display:block;width:100%;height:52px;margin-top:5px;padding:0 14px;font-size:18px;color:var(--ink);background:#17141D;border:1px solid #4A4252;border-radius:12px}
+form input[aria-invalid=true]{border-color:var(--err)}
+.two{display:grid;grid-template-columns:1fr 92px;gap:12px}
+.back{background:none;border:0;color:var(--gold);min-height:44px}
+#sum{font-size:18px}
+.msg{color:var(--err);min-height:1.4em;margin-top:14px;text-align:center}.msg.ok{color:var(--ink)}
+.msg a,.hint a{color:var(--gold)}
+#done{text-align:center}#done h2{font:700 24px/1.2 Cinzel,Georgia,serif;color:var(--gold)}
+#done p{margin:6px 0 16px;color:var(--soft);overflow-wrap:anywhere}
+#done img{width:100%;border-radius:10px;display:block}
+.acts{display:flex;gap:10px;margin-top:16px}.acts .main{flex:1;padding:0 10px}
+#shut{text-align:center;margin-top:30px}#shut .alt{margin-top:16px}
+footer{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:26px;color:var(--soft);font-size:14px}footer img{height:14px}
