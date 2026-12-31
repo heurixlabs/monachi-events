@@ -1,7 +1,7 @@
 // Builds the quick pay pages: pay/ and one link per pass (pay/couple/, pay/stag/ ...), each with its own WhatsApp preview.
 //   node tools/build-pay-pages.js
 const fs = require("fs"), path = require("path");
-const SITE = "https://heurixlabs.github.io/monachi-events/", V = "29dec";
+const SITE = "https://heurixlabs.github.io/monachi-events/", V = "29dec"; // config.js has its own version below
 const PAGES = [["", "", "Passes"], ["couple", "couple", "Couple Pass"], ["stag", "adult", "Stag Pass"], ["teen", "teen", "Teen Pass"], ["family-teens", "famteens", "Family Pass"], ["family-kids", "famkids", "Family Pass"], ["kid", "child", "Kid Pass"]];
 for (const [slug, pass, title] of PAGES) {
   const root = slug ? "../../" : "../", here = slug ? "../" : "", url = SITE + "pay/" + (slug ? slug + "/" : "");
@@ -48,7 +48,7 @@ for (const [slug, pass, title] of PAGES) {
 </main>
 <footer>Brought to you by <img src="${here}img/monachi.png" alt="MONACHI"></footer>
 <div id="bar" hidden><div><span><b id="total" aria-live="polite"></b><span id="save"></span></span><button type="button" class="main" id="next">Book</button><button type="submit" form="form" class="main" id="submit-btn" hidden>Pay</button></div></div>
-<script src="${root}config.js?v=${V}"></script>
+<script src="${root}config.js?v=20261231a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="${root}pass.js?v=${V}"></script>
 <script src="${here}pay.js?v=${V}"></script>

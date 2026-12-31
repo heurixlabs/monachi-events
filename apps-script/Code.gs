@@ -27,7 +27,7 @@ const EVENTS = {
     date: "Thursday, 31 December 2026", short: "Thu 31 Dec 2026", time: "7:00 PM – 12:00 AM",
     venue: "Aura Sky Lounge, Ranipur More (Opp. Prem Nagar Ashram), Haridwar",
     opens: "2026-12-14T00:00:00+05:30",  // no orders before 14 Dec, 12:00 AM
-    closes: "2026-12-31T10:00:00+05:30", // bookings close 31 Dec, 10:00 AM
+    closes: "2026-12-31T21:00:00+05:30", // bookings close 31 Dec, 9:00 PM
     // Regular prices from the pricing sheet (12 Dec 2026). Keep in step with config.js. seats: paying guests each pass admits (counts towards the group offer).
     passes: {
       famkids:  { label: "Family of 4 - Kids", admits: "2 adults + 2 children (5-9)", price: 3300, seats: 4, family: true },
@@ -43,18 +43,18 @@ const EVENTS = {
     // Group offers, by date (the first one not yet ended applies). Keep in step with config.js.
     groups: [
       { until: "2026-12-25T23:59:59+05:30", family: 4, pct: 8 },  // 4+ family packages: 8% off the whole order, on top of Early Bird
-      { until: "2026-12-31T10:00:00+05:30", guests: 10, pct: 10 } // 10+ paying guests, any passes (under-5s not counted): 10% off, regular prices
+      { until: "2026-12-31T21:00:00+05:30", guests: 10, pct: 10 } // 10+ paying guests, any passes (under-5s not counted): 10% off, regular prices
     ],
     // Coupons stay here only, never on the website. 5% extra, on top of the Early Bird price. One coupon per booking.
     // Never adds to the group offer: a qualifying booking gets the group offer only (10% total). The code is still recorded
     // as "GROUP + CODE" so the partner gets the credit; it does not use up one of the code's 5 bookings.
     coupons: {
-      GALA5REF: { pct: 5, until: "2026-12-31T10:00:00+05:30" }, // referral code: guests referred by partners and families
+      GALA5REF: { pct: 5, until: "2026-12-31T21:00:00+05:30" }, // referral code: guests referred by partners and families
       // Partner referral codes (28 Dec 2026): flat 10% off, first 5 paid bookings per code.
-      NIMTGALA10:    { pct: 10, limit: 5, partner: "NIMT Haridwar", until: "2026-12-31T10:00:00+05:30" },
-      ELEVATEGALA10: { pct: 10, limit: 5, partner: "Elevate Yoga", until: "2026-12-31T10:00:00+05:30" },
-      DMAKEUPGALA10: { pct: 10, limit: 5, partner: "D Makeup Studio", until: "2026-12-31T10:00:00+05:30" },
-      KAVITAGALA10:  { pct: 10, limit: 5, partner: "Kavita Kumar Yoga After 50", until: "2026-12-31T10:00:00+05:30" }
+      NIMTGALA10:    { pct: 10, limit: 5, partner: "NIMT Haridwar", until: "2026-12-31T21:00:00+05:30" },
+      ELEVATEGALA10: { pct: 10, limit: 5, partner: "Elevate Yoga", until: "2026-12-31T21:00:00+05:30" },
+      DMAKEUPGALA10: { pct: 10, limit: 5, partner: "D Makeup Studio", until: "2026-12-31T21:00:00+05:30" },
+      KAVITAGALA10:  { pct: 10, limit: 5, partner: "Kavita Kumar Yoga After 50", until: "2026-12-31T21:00:00+05:30" }
     }
   }
 };

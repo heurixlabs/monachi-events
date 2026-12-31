@@ -92,13 +92,13 @@ window.MONACHI = {
           know: "Booking 4 or more family packages? You get an extra 8% off the whole order.",
           card: "Book 4 or more family packages and get an extra 8% off the whole order.",
           tip: "4+ family packages in one booking get an extra 8% off." },
-        { until: "2026-12-31T10:00:00+05:30", guests: 10, pct: 10, title: "Come with 10+, get 10% off", // any passes; under-5s not counted; on regular prices
+        { until: "2026-12-31T21:00:00+05:30", guests: 10, pct: 10, title: "Come with 10+, get 10% off", // any passes; under-5s not counted; on regular prices
           know: "Coming as a group? 10 or more guests (aged 5+) in one booking get 10% off the whole order.",
           card: "10 or more guests (aged 5+) in one booking get 10% off the whole order.",
           tip: "10 or more guests (aged 5+) in one booking get 10% off." }
       ],
       opens: "2026-12-14T00:00:00+05:30",  // booking opens 14 Dec, 12:00 AM: until then every Book button is inactive
-      closes: "2026-12-31T10:00:00+05:30", // bookings close 31 Dec, 10:00 AM
+      closes: "2026-12-31T21:00:00+05:30", // bookings close 31 Dec, 9:00 PM
       included: [
         "Welcome mocktail on arrival", "Unlimited feast all evening", "Non-stop DJ, dance floor & bonfire", "Tambola with cash prizes (ticket included for ages 10+)",
         "Free games with assured prizes for adults, teens and kids", "Manifestation corner: luck cards, 2027 wish jar & affirmation ritual",
@@ -114,7 +114,7 @@ window.MONACHI = {
         "Carry Aadhaar or any valid Government of India ID: for the lead guest, and for every child to confirm their age.",
         "{group}",
         "Have a referral or partner code? It takes {code}. If your booking qualifies for the group offer, the {pct}% applies instead.",
-        "Bookings close on 31 December 2026 at 10:00 AM."
+        "Bookings close on 31 December 2026 at 9:00 PM."
       ],
       // Shown in the booking form (guest must tick to agree) and on terms.html. Counter charges are fixed and paid at the venue.
       entryRules: [
