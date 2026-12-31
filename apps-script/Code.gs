@@ -657,3 +657,47 @@ function previewGalaReminder() {
     guestList: "Lead: Sample Guest (36); Riya Guest (34, Family of 4 - Kids); Aarav Guest (8, Family of 4 - Kids); Anaya Guest (6, Family of 4 - Kids)" }, EVENTS["nye-2027"], { reminder: true });
   return "Sample reminder sent to " + to;
 }
+
+// ---- Check-in list for the entry desk: one email to the owner with every confirmed Gala guest ----
+// Run setupGalaGuestList once: it sends a single email on 31 Dec at 6:45 PM IST. Paid and Part paid bookings only.
+const GALA_LIST_AT = "2026-12-31T18:45:00+05:30";
+function setupGalaGuestList() {
+  ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === "sendGalaGuestList").forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("sendGalaGuestList").timeBased().at(new Date(GALA_LIST_AT)).create();
+  const l = galaGuestList();
+  console.log(`Scheduled for ${GALA_LIST_AT}, to ${prop("OWNER_EMAIL") || "monachi.bookings@gmail.com"}. Right now: ${l.bookings} bookings, ${l.people} guests, PDF ${Math.round(galaListPdf(l).getBytes().length / 1024)} KB. ${l.check}`);
+}
+function galaGuestList() {
+  const ev = EVENTS["nye-2027"], sh = sheet("Bookings"), n = sh.getLastRow(), recs = [];
+  const v = n > 1 ? sh.getRange(2, 1, n - 1, SHEETS.Bookings.length).getValues() : [];
+  v.forEach((r, i) => {
+    if (r[COL["Event id"] - 1] !== "nye-2027" || !["Paid", "Part paid"].includes(r[COL["Status"] - 1])) return;
+    const rec = readRow(i + 2), under5 = Number(r[COL["Under 5 (free)"] - 1]) || 0;
+    const seats = rec.kids.reduce((s, it) => { const p = ev.passes[it.type]; return s + ((p && p.seats) || 1); }, 0) + under5;
+    const names = String(rec.guestList).split(";").map((g) => g.trim()).filter(Boolean);
+    while (names.length < seats) names.push(""); // name not given while booking: the desk writes it in
+    recs.push({ rec, names, part: rec.status === "Part paid", note: String(r[COL["Notes"] - 1] || "") });
+  });
+  recs.sort((a, b) => String(a.rec.parent).localeCompare(String(b.rec.parent)));
+  const people = recs.reduce((s, x) => s + x.names.length, 0), now = Utilities.formatDate(new Date(), "Asia/Kolkata", "d MMM, h:mm a");
+  const td = "border:1px solid #BBB;padding:7px 9px;vertical-align:top;font-size:13px;color:#111";
+  const rows = recs.map((x, i) => `<tr><td style="${td};text-align:center">${i + 1}</td>
+    <td style="${td}"><b style="font-size:15px">${esc(x.rec.parent)}</b><br>${esc(x.rec.phone)}<br><b>${esc(x.rec.code)}</b><br>${esc(x.rec.kidsText)}<br>${x.part ? `<b style="color:#B00020">PART PAID. ${esc(x.note)}</b>` : `<b style="color:#1B7A35">PAID</b>${x.note ? `<br>Note: ${esc(x.note)}` : ""}`}</td>
+    <td style="${td};line-height:1.9">${x.names.map((g) => `<span style="font-size:17px">&#9744;</span> ${g ? esc(g.replace(/^Lead: /, "")) : "________________________"}`).join("<br>")}</td>
+    <td style="${td};text-align:center"><b>${x.names.length}</b></td></tr>`).join("");
+  const th = "border:1px solid #111;color:#111;padding:8px 9px;font-size:12px;text-align:left";
+  const html = `<div style="font-family:Arial,sans-serif;max-width:760px;margin:0 auto;color:#111">
+    <h2 style="margin:0 0 4px">NYE Gala Night: entry list</h2>
+    <p style="margin:0 0 14px;font-size:14px">31 December, 7 PM onwards, Aura Sky Lounge · List made ${now}<br><b>${recs.length} bookings · ${people} guests</b>. Tick each guest as they arrive.</p>
+    <table style="border-collapse:collapse;width:100%"><tr><th style="${th}">#</th><th style="${th}">Booking</th><th style="${th}">Guests</th><th style="${th}">Total</th></tr>${rows}</table>
+    <p style="font-size:12px;color:#444;margin-top:14px">Online booking stays open until 9 PM. Anyone who books after this list was made comes as a separate "New booking" email.</p></div>`;
+  return { html, bookings: recs.length, people, check: recs.map((x) => x.rec.code + ":" + x.names.length).join(", ") };
+}
+function galaListPdf(l) { return Utilities.newBlob(`<html><head><meta charset="utf-8"></head><body>${l.html}</body></html>`, "text/html", "list.html").getAs("application/pdf").setName("NYE-Gala-entry-list.pdf"); }
+function sendGalaGuestList() {
+  const props = PropertiesService.getScriptProperties(); if (props.getProperty("GALA_LIST_SENT")) return "Already sent.";
+  const l = galaGuestList();
+  let pdf = []; try { pdf = [galaListPdf(l)]; } catch (err) { console.error("List PDF failed, sending without it", err); }
+  MailApp.sendEmail({ to: prop("OWNER_EMAIL") || "monachi.bookings@gmail.com", subject: `NYE Gala entry list: ${l.bookings} bookings, ${l.people} guests`, htmlBody: l.html, attachments: pdf, name: "MONACHI Events" });
+  props.setProperty("GALA_LIST_SENT", new Date().toISOString());
+}
