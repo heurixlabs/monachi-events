@@ -407,7 +407,7 @@ async function payOnline(b) {
   btn.disabled = true; btn.textContent = "Opening payment…"; msg.className = "msg"; msg.textContent = "";
   try {
     await loadRazorpay();
-    const order = await api("createOrder", { eventId: b.eventId, parent: b.parent, phone: b.phone, email: b.email, kids: b.kids, passes: b.passes, under5: b.under5, coupon: b.coupon, notes: b.notes, leadAge: b.leadAge, guests: b.guests });
+    const order = await api("createOrder", { eventId: b.eventId, quick: Boolean(b.passes), parent: b.parent, phone: b.phone, email: b.email, kids: b.kids, passes: b.passes, under5: b.under5, coupon: b.coupon, notes: b.notes, leadAge: b.leadAge, guests: b.guests });
     if (b.q && order.amount !== b.q.total * 100) msg.textContent = `Your total is ${rupee(order.amount / 100)} (checked by our booking system).`;
     const what = b.passes ? `${b.q.count} ${b.q.count === 1 ? "pass" : "passes"}` : `${b.kids.length} ${b.kids.length === 1 ? "child" : "children"}`;
     const rzp = new window.Razorpay({
