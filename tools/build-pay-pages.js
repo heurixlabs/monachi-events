@@ -51,7 +51,7 @@ for (const [slug, pass, title] of PAGES) {
 <script src="${root}config.js?v=20261231a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="${root}pass.js?v=${V}"></script>
-<script src="${here}pay.js?v=${V}"></script>
+<script src="${here}pay.js?v=31dec"></script>
 <script src="${root}stats.js"></script>
 </body>
 </html>

@@ -91,13 +91,13 @@
       keep({ code: o.code, phone: v.phone, at: Date.now() });
       const rzp = new window.Razorpay({
         key: M.RAZORPAY_KEY_ID, order_id: o.orderId, amount: o.amount, currency: "INR", name: "MONACHI Events", description: "NYE Gala Night · " + $("#sum").textContent,
-        prefill: { name: v.parent, email: v.email, contact: "+91" + v.phone }, notes: { booking: o.code }, theme: { color: "#1D2240" },
+        prefill: { name: v.parent, email: v.email, contact: "+91" + v.phone }, notes: { booking: o.code }, theme: { color: "#1D2240" }, config: { display: { blocks: { upi: { name: "Pay by UPI", instruments: [{ method: "upi" }] } }, sequence: ["block.upi"], preferences: { show_default_blocks: true } } },
         handler: async (r) => {
           setBusy(true, "Please wait…"); say("Payment received. Making your ticket…", true);
           try { await ticket((await api("verify", { code: o.code, razorpay_order_id: r.razorpay_order_id, razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature })).booking); }
           catch (_) { await wait(o.code, v.phone); }
         },
-        modal: { ondismiss: () => { setBusy(false); say("Payment not completed. Tap Pay to try again."); } }
+        modal: { ondismiss: () => { setBusy(false); say("Payment not completed. Tap Pay to try again. If your UPI app doesn't open, open this page in Chrome or Safari, or WhatsApp us on 72170 54807."); } }
       });
       rzp.on("payment.failed", () => say("Payment didn't go through. Please try again."));
       rzp.open();
