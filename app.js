@@ -415,6 +415,7 @@ async function payOnline(b) {
       name: "MONACHI Events", description: `${b.ev.title} · ${what}`,
       prefill: { name: b.parent, email: b.email, contact: "+91" + b.phone },
       notes: { booking: order.code }, theme: { color: "#1D2240" },
+      config: { display: { blocks: { upi: { name: "Pay by UPI", instruments: [{ method: "upi" }] } }, sequence: ["block.upi"], preferences: { show_default_blocks: true } } }, // UPI apps + QR up front, not behind "More Options"
       handler: async (r) => {
         msg.className = "msg"; msg.textContent = `Payment received. Preparing your ${passWord(b.ev)}…`;
         try {
@@ -425,7 +426,7 @@ async function payOnline(b) {
           msg.textContent = `Your payment went through, but we couldn't show the pass right now. Your booking code is ${order.code}. Use "Get your pass again" below in a minute, or message us on WhatsApp.`;
         }
       },
-      modal: { ondismiss: () => { msg.className = "msg err"; msg.textContent = "Payment wasn't completed. Your place isn't booked yet. Tap the button to try again."; } }
+      modal: { ondismiss: () => { msg.className = "msg err"; msg.textContent = "Payment wasn't completed. Your place isn't booked yet. Tap the button to try again. If your UPI app doesn't open, open this page in Chrome or Safari, or WhatsApp us on 72170 54807."; } }
     });
     rzp.on("payment.failed", (r) => { msg.className = "msg err"; msg.textContent = (r.error && r.error.description ? r.error.description + ". " : "") + "No money was taken. Please try again."; });
     rzp.open();
